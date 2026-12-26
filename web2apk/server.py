@@ -160,6 +160,17 @@ def build(q):
                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
                 '<background android:drawable="@drawable/ic_bg"/>'
                 '<foreground android:drawable="@android:color/transparent"/></adaptive-icon>')
+            bg = q.get("bg") or ""
+            if re.fullmatch(r"#[0-9a-fA-F]{6}", bg):
+                # windowBackground berupa warna juga dipakai layar pembuka bawaan Android 12+
+                (res / "values").mkdir()
+                (res / "values/w2a.xml").write_text(
+                    f'<resources><color name="w2a_bg">{bg}</color>'
+                    '<style name="W2A" parent="@android:style/Theme.DeviceDefault.NoActionBar">'
+                    '<item name="android:windowBackground">@color/w2a_bg</item>'
+                    '</style></resources>', encoding="utf-8")
+                manifest.write_text(manifest.read_text(encoding="utf-8").replace(
+                    "@android:style/Theme.DeviceDefault.NoActionBar", "@style/W2A", 1), encoding="utf-8")
             res_zip = t / "res.zip"
             run("aapt2", "compile", "--dir", res, "-o", res_zip)
             manifest.write_text(manifest.read_text(encoding="utf-8").replace(

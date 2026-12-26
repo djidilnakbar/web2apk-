@@ -808,3 +808,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan 1-3 detik di Poin 132. Loading Termux tetap minimal 3 detik. APK lama harus dibuat ulang.
 - File: MainActivity.java, ui/app.js, ui/index.html
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 134: Warna latar mengikuti splash screen (26 Des 2026)
+- Permintaan: (dari tangkapan layar layar pembuka "Obrolan", latar gelap) warna background disesuaikan dengan warna splash screen, sangat profesional.
+- Hasil: warna diambil otomatis saat APK dibuat: dari tepi foto/HTML splash, atau dari tepi gambar aplikasi jika tanpa splash. Dipakai untuk layar pembuka bawaan Android, latar splash HTML, dan layar saat website dimuat.
+- File: web2apk/ui/app.js, web2apk/server.py, web2apk/templates/MainActivity.java
+- Diuji: tes otomatis lulus; pengambilan warna diuji di browser.
+- Belum: APK dibuat dan dicoba di HP. APK lama harus dibuat ulang.

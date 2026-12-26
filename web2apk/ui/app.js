@@ -247,13 +247,55 @@ function pickHtml(f){
     $("splashnote").textContent="HTML siap digunakan\n"+f.name+" · 2-3 detik";$("nosplash").hidden=false};
   r.readAsDataURL(f);
 }
+// Warna latar APK: tepi foto/HTML splash; tanpa splash, tepi gambar aplikasi
+const hex=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+function edgeColor(src){return new Promise(ok=>{
+  const img=new Image();
+  img.onload=()=>{
+    const n=64,c=document.createElement("canvas");c.width=c.height=n;
+    const x=c.getContext("2d");x.drawImage(img,0,0,n,n);
+    const d=x.getImageData(0,0,n,n).data,m={};let best;
+    for(let i=0;i<n;i++)for(const [px,py] of [[i,2],[i,n-3],[2,i],[n-3,i]]){
+      const p=(py*n+px)*4;if(d[p+3]<200)continue;
+      const k=(d[p]>>5)+","+(d[p+1]>>5)+","+(d[p+2]>>5);
+      const b=m[k]||(m[k]=[0,0,0,0]);b[0]++;b[1]+=d[p];b[2]+=d[p+1];b[3]+=d[p+2];
+      if(!best||b[0]>best[0])best=b;
+    }
+    ok(best?hex([best[1]/best[0],best[2]/best[0],best[3]/best[0]]):"");
+  };
+  img.onerror=()=>ok("");img.src=src;
+})}
+// HTML splash dibaca tanpa menjalankan skripnya
+function htmlColor(b64){return new Promise(ok=>{
+  const f=document.createElement("iframe");f.setAttribute("sandbox","allow-same-origin");
+  f.style.cssText="position:fixed;left:-9999px;width:360px;height:640px";
+  f.onload=()=>{
+    let out="";
+    try{
+      const d=f.contentDocument;
+      for(const el of [d.body,d.documentElement]){
+        const s=f.contentWindow.getComputedStyle(el);
+        const m=(s.backgroundImage.match(/rgba?\([^)]+\)/)||[s.backgroundColor])[0].match(/[\d.]+/g);
+        if(m&&m[3]!=="0"){out=hex(m.slice(0,3).map(Number));break}
+      }
+    }catch(e){}
+    f.remove();ok(out);
+  };
+  f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+  document.body.appendChild(f);
+})}
+async function appColor(){
+  if(splash)return edgeColor("data:image/jpeg;base64,"+splash);
+  if(splashHtml)return await htmlColor(splashHtml)||"#000000";
+  return icon?edgeColor("data:image/png;base64,"+icon.large):"";
+}
 $("make").onclick=async()=>{
   busy(true);say("");
   try{
     const r=await fetch("/build",{method:"POST",headers:{"X-W2A":"1"},body:JSON.stringify({job:loading.job,
       url:mode==="url"?siteUrl():"",code:mode==="code"?$("code").value:"",
       files:mode==="files"?await Promise.all([...$("files").files].map(read)):[],
-      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,splash,splashHtml,orient:document.querySelector("[name=orient]:checked").value,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
+      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,splash,splashHtml,bg:await appColor(),orient:document.querySelector("[name=orient]:checked").value,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
     const j=await r.json();
     if(j.error)throw Error(j.error);
     await loading.done();finish(j);location.href=j.apk;

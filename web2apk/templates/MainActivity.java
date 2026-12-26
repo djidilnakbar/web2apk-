@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         setContentView(web);
+        web.setBackgroundColor(appColor()); // tanpa kedip putih sebelum website tampil
         showSplash();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -160,7 +161,7 @@ public class MainActivity extends Activity {
             s.setJavaScriptEnabled(true);
             s.setUseWideViewPort(true);
             s.setLoadWithOverviewMode(true); // halaman lebar 1080 dikecilkan pas ke layar
-            intro.setBackgroundColor(0xff000000);
+            intro.setBackgroundColor(appColor());
             intro.setVerticalScrollBarEnabled(false);
             intro.setHorizontalScrollBarEnabled(false);
             intro.setWebViewClient(new WebViewClient() {
@@ -185,6 +186,12 @@ public class MainActivity extends Activity {
         splash.setClickable(true);
         fullScreen(true);
         addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
+    }
+
+    // Warna latar aplikasi, sama dengan splash screen
+    int appColor() {
+        int id = getResources().getIdentifier("w2a_bg", "color", getPackageName());
+        return id == 0 ? 0xff000000 : getResources().getColor(id);
     }
 
     boolean exists(String name) {
@@ -274,6 +281,7 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         pageDone = true;
+        web.setBackgroundColor(0xffffffff); // halaman tanpa warna latar tetap terbaca
         if (counting && android.os.SystemClock.uptimeMillis() - splashStart >= SPLASH_MIN_MS - FADE_MS) fadeSplash();
         if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
     }
