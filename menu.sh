@@ -30,7 +30,7 @@ if [ -t 1 ]; then B=$'\e[1m' G=$'\e[32m' D=$'\e[2m' R=$'\e[0m'; fi
 row() { printf '  %s%-4s%s%s%-13s%s: %s\n' "$G$B" "$1" "$R" "$D" "$2" "$R" "$3"; }
 line='  ------------------------------------'
 
-printf '\n  %sWEB KE APK%s\n%s\n' "$B" "$R" "$line"
+printf '\n  %sWEB2APK%s\n%s\n' "$B" "$R" "$line"
 row mw "make web" "Buka di Chrome"
 row mt "make tele" "Bot Telegram"
 row mu "make update" "Perbarui"

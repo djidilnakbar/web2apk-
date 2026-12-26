@@ -35,7 +35,7 @@ class PageTest(unittest.TestCase):
     def test_page_is_assembled(self):
         self.assertNotIn("/*STYLE*/", server.PAGE)
         self.assertNotIn("/*SCRIPT*/", server.PAGE)
-        self.assertIn("Web ke APK", server.PAGE)
+        self.assertIn("Web2Apk", server.PAGE)
 
 
 class ArchiveTest(unittest.TestCase):

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="web2apk/assets/banner.jpg" alt="Web ke APK" width="100%">
+<img src="web2apk/assets/banner.jpg" alt="Web2Apk" width="100%">
 
-# Web ke APK
+# Web2Apk
 
 **Ubah tautan atau HTML menjadi aplikasi Android, langsung dari HP lewat Termux, di browser maupun Telegram.**
 

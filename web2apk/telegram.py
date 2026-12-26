@@ -1,5 +1,6 @@
-"""Menjalankan Web ke APK di dalam Telegram. Tampilan asli tidak diubah."""
+"""Menjalankan Web2Apk di dalam Telegram. Tampilan asli tidak diubah."""
 import hashlib, hmac, html, ipaddress, json, re, secrets, shutil, socket, subprocess, sys, threading, time
+import urllib.error
 import urllib.parse, urllib.request
 from http.cookies import SimpleCookie
 from pathlib import Path
@@ -163,7 +164,7 @@ def upload(method, field, path, mime, fields, chat, filename=None):
 
 BANNER = Path(__file__).resolve().parent / "assets" / "banner.jpg"
 
-WELCOME = """<b>WEB KE APK</b>
+WELCOME = """<b>WEB2APK</b>
 <i>Studio Pembuatan Aplikasi Android</i>
 
 Selamat datang. Layanan ini mengubah website atau berkas HTML Anda menjadi aplikasi Android yang siap dipasang.
@@ -182,12 +183,17 @@ APK bertanda tangan digital</blockquote>
 
 <i>Akses terbatas untuk pengguna terdaftar.</i>"""
 
+ADMIN = "iD1Lakbr"  # nama pengguna Telegram admin
+
 DENIED = """<b>ANDA TIDAK MEMILIKI AKSES</b>
 
 Silakan hubungi Admin untuk mengajukan akses.
 
 <b>ID Telegram Anda</b>
-<code>{}</code>"""
+<code>{}</code>
+
+<b>Admin</b>
+@""" + ADMIN
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
@@ -195,35 +201,53 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 def denied_page():
     """Halaman web untuk pengunjung tanpa akses: kartu memenuhi layar, ikon SVG."""
     return """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07090f">
 <title>Akses ditolak</title><style>
 *{margin:0;box-sizing:border-box}
-body{background:#0b0e17;color:#f1f2f7;font-family:system-ui,sans-serif;text-align:center;
-min-height:100vh;min-height:100dvh;display:flex;padding:14px}
-main{flex:1;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
-align-items:center;padding:28px 20px;background:#131723;border:1px solid #242a3a;border-radius:24px}
-section{margin:auto 0;display:flex;flex-direction:column;align-items:center}
-svg{width:min(52vw,240px);height:auto}
-h1{font-size:clamp(28px,9vw,44px);line-height:1.2;margin-top:36px}
-hr{width:88px;height:3px;border:0;border-radius:2px;background:#d8b56a;margin:24px 0}
-p{font-size:18px;color:#8d93a8}
-footer{font-size:13px;letter-spacing:.4em;color:#d8b56a}
-</style></head><body><main><section>
-<svg viewBox="532 100 216 282" fill="none" stroke="#d8b56a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+body{background:#07090f;color:#f4f1ea;font-family:system-ui,sans-serif;text-align:center;min-height:100vh;min-height:100dvh;display:flex;padding:14px}
+main{flex:1;max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:30px 24px 24px;
+border:1px solid transparent;border-radius:28px;
+background:radial-gradient(90% 55% at 50% 0,#1d1b22,transparent) padding-box,linear-gradient(#0f121b,#0b0d14) padding-box,
+linear-gradient(160deg,#f1d996,#4a3c20 30%,#1d2130 60%,#8a6f37) border-box;box-shadow:0 20px 50px #000a}
+header,footer{font-size:11px;letter-spacing:.55em;padding-left:.55em;color:#d8b56a}
+section{margin:auto 0;padding:24px 0;display:flex;flex-direction:column;align-items:center}
+.seal{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;border:1px solid #d8b56a55;
+box-shadow:0 0 0 12px #d8b56a0a,0 0 60px #d8b56a26;background:#131622}
+.seal svg{width:66px;height:auto}
+h1{font:600 clamp(26px,7.6vw,36px)/1.3 Georgia,"Noto Serif",serif;letter-spacing:.02em;margin-top:40px}
+hr{width:120px;height:1px;border:0;background:linear-gradient(90deg,transparent,#d8b56a,transparent);margin:22px 0}
+p{font-size:15px;line-height:1.7;color:#959bae;max-width:270px}
+a{display:block;width:100%;padding:16px;border-radius:14px;text-decoration:none;font-weight:700;font-size:15px;color:#191307;
+background:linear-gradient(110deg,#f6e3a8,#d8b56a 50%,#b98d3c)}
+small{display:block;margin:12px 0 22px;font-size:13px;color:#959bae}small b{color:#f4f1ea;font-weight:600}
+</style></head><body><main><header>WEB2APK</header><section>
+<div class="seal"><svg viewBox="532 100 216 282" fill="none" stroke="#d8b56a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M640 110 740 150v80c0 70-42 118-100 142-58-24-100-72-100-142v-80z"/>
-<rect x="600" y="225" width="80" height="62" rx="10"/><path d="M615 225v-20a25 25 0 0 1 50 0v20M640 250v12"/></svg>
-<h1>ANDA TIDAK<br>MEMILIKI AKSES</h1><hr><p>Silakan hubungi Admin.</p>
-</section><footer>WEB KE APK</footer></main></body></html>""".encode()
+<rect x="600" y="225" width="80" height="62" rx="10"/><path d="M615 225v-20a25 25 0 0 1 50 0v20M640 250v12"/></svg></div>
+<h1>Anda Tidak<br>Memiliki Akses</h1><hr><p>Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.</p>
+</section><a id="admin" href="https://t.me/__ADMIN__" target="_blank" rel="noopener">Hubungi Admin</a>
+<small>Admin: <b>@__ADMIN__</b></small></main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>document.getElementById("admin").addEventListener("click",function(e){
+var w=window.Telegram&&Telegram.WebApp;if(w&&w.initData){e.preventDefault();w.openTelegramLink(this.href)}})</script>
+<script>(function(){var sibuk=false;function cek(){if(sibuk)return;sibuk=true;
+fetch(location.href,{cache:"no-store"}).then(function(r){if(r.ok)location.reload();else sibuk=false})
+.catch(function(){sibuk=false})}
+setInterval(cek,3000);document.addEventListener("visibilitychange",cek);addEventListener("focus",cek)})()</script></body></html>""".replace("__ADMIN__", ADMIN).encode()
+
+
+def markup(chat):
+    button = {"text": "Buka Studio APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}
+    return {"inline_keyboard": [[button]]}
 
 
 def welcome(chat):
-    button = {"text": "Buka Studio APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}
-    markup = {"inline_keyboard": [[button]]}
+    keyboard = markup(chat)
     if BANNER.is_file():
         return upload("sendPhoto", "photo", BANNER, "image/jpeg",
-               {"caption": WELCOME, "parse_mode": "HTML", "reply_markup": json.dumps(markup)}, chat)
+               {"caption": WELCOME, "parse_mode": "HTML", "reply_markup": json.dumps(keyboard)}, chat)
     # tanpa gambar, bot tetap membalas
-    return api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": markup})
+    return api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": keyboard})
 
 
 def apk_caption(path, info):
@@ -342,6 +366,66 @@ def keep_one(chat, sent, command=None):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
+GREETING = threading.RLock()  # balasan /start dan pembukaan otomatis tidak boleh tumpang tindih
+
+
+def waiting(chat=None, message=None):
+    """Pesan "tidak memiliki akses" yang menunggu dibuka. message=None menghapus catatan."""
+    path = admin.FILE.with_name("waiting.json")
+    with GREETING:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        if chat:
+            key = f"{TOKEN.split(':')[0]}:{chat}"
+            data.pop(key, None)
+            if message:
+                data[key] = message
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(data), encoding="utf-8")
+        return data
+
+
+def unlock():
+    """Akses sudah diberikan: ubah pesan penolakan menjadi sambutan tanpa /start."""
+    bot = TOKEN.split(":")[0]
+    for key, message in list(waiting().items()):
+        owner_bot, chat = key.split(":")
+        with GREETING:
+            if owner_bot != bot or not permitted(chat) or waiting().get(key) != message:
+                continue
+            media = {"type": "photo", "media": "attach://banner", "caption": WELCOME, "parse_mode": "HTML"}
+            try:
+                upload("editMessageMedia", "banner", BANNER, "image/jpeg",
+                       {"message_id": message, "media": json.dumps(media),
+                        "reply_markup": json.dumps(markup(chat))}, chat)
+                waiting(chat)
+            except urllib.error.HTTPError as e:
+                if e.code == 400:  # pesan lama sudah dihapus: kirim sambutan baru
+                    greet(chat)
+                elif e.code == 403:  # bot diblokir pengguna
+                    waiting(chat)
+            except Exception as e:  # jaringan putus, dicoba lagi
+                print("  Koneksi Telegram:", str(e).replace(TOKEN, "***"))
+
+
+def watch_access():
+    while True:
+        time.sleep(3)
+        try:
+            unlock()
+        except Exception as e:
+            print("  Gagal membuka akses:", str(e).replace(TOKEN, "***"))
+
+
+def profile():
+    """Teks "Apa yang dapat bot ini lakukan?" sebelum menekan Start."""
+    about = "Ubah website atau berkas HTML menjadi aplikasi Android siap pasang."
+    api("setMyDescription", {"description": f"Web2Apk\n{about}\n\nTekan Start untuk memulai."})
+    api("setMyShortDescription", {"short_description": f"Web2Apk. {about}"})
+
+
 def greet(chat, command=None):
     # kirim yang baru dulu, baru hapus yang lama
     if permitted(chat):
@@ -349,12 +433,14 @@ def greet(chat, command=None):
         sent = welcome(chat)
     else:
         text = DENIED.format(chat)
+        contact = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
         image = ASSETS / "denied.png"
         if image.is_file():
-            sent = upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML"}, chat)
+            sent = upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML", "reply_markup": json.dumps(contact)}, chat)
         else:  # tanpa gambar, bot tetap membalas
-            sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML"})
+            sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML", "reply_markup": contact})
     keep_one(chat, sent, command)
+    waiting(chat, None if permitted(chat) else sent["message_id"])
 
 
 class Settings:
@@ -405,6 +491,7 @@ def prepare():
 
 def poll():
     active, offset = None, 0
+    threading.Thread(target=watch_access, daemon=True).start()
     while True:
         if active != TOKEN:
             active, offset = TOKEN, 0
@@ -424,7 +511,8 @@ def poll():
             if m.get("chat", {}).get("type") != "private" or not word or word[0].split("@")[0] != "/start":
                 continue
             try:
-                greet(str(m["from"]["id"]), m.get("message_id"))
+                with GREETING:
+                    greet(str(m["from"]["id"]), m.get("message_id"))
             except Exception as e:
                 print("  Gagal membalas:", str(e).replace(TOKEN, "***"))
 
@@ -447,7 +535,7 @@ def main():
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     proc, LINK = tunnel(server.PORT)
-    print("\n  Web ke APK aktif di Telegram\n  Berhenti: CTRL + C")
+    print("\n  Web2Apk aktif di Telegram\n  Berhenti: CTRL + C")
     admin.SETTINGS = Settings()
     admin.start()
     try:

@@ -210,3 +210,22 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 ## Poin 37: Warna tombol pengaturan bot (26 Des 2026)
 - Hasil: Edit Perubahan emas, Simpan Perubahan hijau, Batalkan Perubahan merah.
 - File: web2apk/admin.py
+
+## Poin 38: Akses diberikan, chat berubah otomatis (26 Des 2026)
+- Hasil: pesan "tidak memiliki akses" berubah menjadi sambutan dalam beberapa detik setelah akses diberikan, tanpa /start.
+- Pesan penolakan yang dikirim sebelum pembaruan ini butuh /start sekali.
+- Fungsi teks profil bot yang hilang dipulihkan (penyebab pesan keliru "periksa token").
+
+## Poin 39: Nama diganti menjadi Web2Apk (26 Des 2026)
+- Hasil: diganti di chat, studio, panel admin, menu, teks profil bot, gambar banner dan gambar penolakan, README.
+
+## Poin 40: Studio terbuka otomatis setelah akses diberikan (26 Des 2026)
+- Hasil: halaman "tidak memiliki akses" memeriksa tiap 3 detik dan berganti ke studio tanpa ditutup dulu.
+- Batas: tombol dari sebelum bot dinyalakan ulang tidak bisa terbuka; pakai tombol dari /start baru.
+- File: web2apk/telegram.py
+
+## Poin 41: Tampilan penolakan versi mewah dan kontak admin (26 Des 2026)
+- Permintaan: lebih profesional, rapi, mewah; admin: iD1Lakbr.
+- Hasil: desain baru (bingkai emas, segel perisai, judul serif), tombol "Hubungi Admin" ke @iD1Lakbr. Pesan penolakan di chat juga memuat admin dan tombolnya.
+- File: web2apk/telegram.py
+- Belum: dicoba di Telegram HP.

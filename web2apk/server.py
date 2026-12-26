@@ -237,7 +237,7 @@ def main():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     PORT = httpd.server_address[1]
     link = f"http://127.0.0.1:{PORT}"
-    print(f"\n  Web ke APK aktif\n\n  Alamat     {link}\n  Berhenti   CTRL + C\n")
+    print(f"\n  Web2Apk aktif\n\n  Alamat     {link}\n  Berhenti   CTRL + C\n")
     open_chrome(link)
     try:
         httpd.serve_forever()

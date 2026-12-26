@@ -130,7 +130,7 @@ def field(label, ico, attrs, extra=""):
 def page(body):
     return ('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="theme-color" content="#0b0e17"><title>Admin Web ke APK</title>'
+            '<meta name="theme-color" content="#0b0e17"><title>Admin Web2Apk</title>'
             f'<style>{STYLE}</style></head><body><main>{body}</main><script>{SCRIPT}</script></body></html>').encode()
 
 
@@ -194,7 +194,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
         corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web ke APK</p></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
         f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
