@@ -759,3 +759,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: indikator putar pada tahap aktif, status tiap tahap, bilah terisi dengan persentase (perkiraan), waktu berjalan, 100% saat selesai.
 - File: web2apk/telegram.py
 - Belum: dicoba di HP.
+
+## Poin 128: Warna-warni dan loading tidak melompat (26 Des 2026)
+- Permintaan: (dari tangkapan layar) warna-warni, loading jangan loncat, sangat profesional.
+- Hasil: bingkai dan bilah bergradasi pelangi; persentase naik bertahap, termasuk saat ganti tahap dan menuju 100%.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.

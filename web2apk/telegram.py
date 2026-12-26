@@ -409,14 +409,14 @@ def resolves(host):
         return None
 
 
-GOLD = (136, 178, 179, 220, 222, 230, 222, 220, 179, 178)  # kilau emas
+RAINBOW = (220, 214, 209, 205, 171, 135, 99, 75, 45, 49, 120, 191)  # pelangi lembut
 STAGE = ["Menyambungkan studio"]
 STAGES = ("Menyambungkan studio", "Memeriksa alamat")
 
 
 def gradient(text, shift=0):
-    """Warnai teks dengan kilau emas, huruf demi huruf."""
-    return "".join(c if c == " " else admin.paint(c, GOLD[(i // 3 + shift) % len(GOLD)], True)
+    """Warnai teks bergradasi pelangi, huruf demi huruf."""
+    return "".join(c if c == " " else admin.paint(c, RAINBOW[(i // 3 + shift) % len(RAINBOW)], True)
                    for i, c in enumerate(text))
 
 
@@ -426,11 +426,12 @@ def status(mark, text, color=179):
 
 
 def boxed(rows):
-    """Bingkai emas selebar 32; setiap baris berupa (panjang teks, teks berwarna)."""
-    line, edge = "\u2500" * 32, admin.paint("\u2502", 178)
-    return [f"  {admin.paint(chr(0x256d) + line + chr(0x256e), 178)}",
-            *[f"  {edge}{text}{' ' * (32 - size)}{edge}" for size, text in rows],
-            f"  {admin.paint(chr(0x2570) + line + chr(0x256f), 178)}"]
+    """Bingkai pelangi selebar 32; setiap baris berupa (panjang teks, teks berwarna)."""
+    line = "\u2500" * 32
+    left, right = admin.paint("\u2502", 205), admin.paint("\u2502", 45)
+    return [f"  {gradient(chr(0x256d) + line + chr(0x256e))}",
+            *[f"  {left}{text}{' ' * (32 - size)}{right}" for size, text in rows],
+            f"  {gradient(chr(0x2570) + line + chr(0x256f))}"]
 
 
 def opening():
@@ -439,17 +440,18 @@ def opening():
         print("\033[H\033[2J\033[3J", end="")
     line = "\u2550" * 32
     print(f"\n  {gradient(chr(0x2554) + line + chr(0x2557))}")
-    for text, color in (("", 0), ("W E B 2 A P K", 220), ("\u2500\u2500  \u25c6  \u2500\u2500", 178),
-                        ("S T U D I O   P R E M I U M", 230), ("", 0)):
-        edge = admin.paint(chr(0x2551), 178)
+    for text, color in (("", 0), ("W E B 2 A P K", 220), ("\u2500\u2500  \u25c6  \u2500\u2500", 205),
+                        ("S T U D I O   P R E M I U M", 45), ("", 0)):
+        edge = admin.paint(chr(0x2551), 135)
         print(f"  {edge}{admin.paint(text.center(32), color, True) if text else ' ' * 32}{edge}")
     print(f"  {gradient(chr(0x255a) + line + chr(0x255d))}\n")
 
 
 def tips():
     """Kotak panduan di bawah judul."""
-    rows = [(len(t) + 4, f" {admin.paint(chr(0x25c6), 220)} {admin.paint(t, 252)} ")
-            for t in ("Jangan tutup aplikasi Termux", "Gunakan internet yang stabil", "Estimasi waktu 1-2 menit")]
+    rows = [(len(t) + 4, f" {admin.paint(chr(0x25c6), c)} {admin.paint(t, 255)} ")
+            for t, c in (("Jangan tutup aplikasi Termux", 220), ("Gunakan internet yang stabil", 205),
+                         ("Estimasi waktu 1-2 menit", 45))]
     print("\n".join(boxed(rows)), flush=True)
 
 
@@ -464,10 +466,13 @@ def progress_lines(tick, seconds, shown=0, done=False):
         note = "selesai" if i < now else "proses" if i == now else "menunggu"
         rows.append((31, f" {admin.paint(mark, color, True)} {admin.paint(f'{name:<20}', 255 if i == now else 250, i == now)}"
                      f"{admin.paint(f'{note:>8}', color)}"))
-    full = shown * 25 // 100
-    bar = admin.paint("\u2588" * full, 178) + admin.paint("\u2591" * (25 - full), 238)
-    rows += [(0, ""), (31, f" {bar} {admin.paint(f'{shown:>3}%', 230, True)}"),
-             (31, f" {admin.paint(f'Waktu berjalan {seconds:>9} detik', 245)}")]
+    # isi bilah per seperdelapan kotak agar geraknya mengalir
+    full, part = divmod(int(shown * 2), 8)  # 25 kotak x 8 = 200 langkah
+    cells = ["\u2588"] * full + ([chr(0x2590 - part)] if part else [])
+    bar = "".join(admin.paint(c, RAINBOW[i * len(RAINBOW) // 25]) for i, c in enumerate(cells))
+    bar += admin.paint("\u2591" * (25 - len(cells)), 238)
+    rows += [(0, ""), (31, f" {bar} {admin.paint(f'{int(shown):>3}%', 230, True)}"),
+             (31, f" {admin.paint('Waktu berjalan', 251)}{admin.paint(f'{seconds:>10} detik', 45)}")]
     return boxed(rows)
 
 
@@ -489,14 +494,18 @@ def loading():
     def draw(lines):
         print("\r" + "\n".join(lines) + f"\033[{len(lines) - 1}A\r", end="", flush=True)
 
+    shown = [0.0]
+
     def spin():
-        tick = shown = stage = 0
+        tick = stage = 0
         since = start
-        while not done.wait(0.1):
+        while not done.wait(0.05):
             if STAGES.index(STAGE[0]) != stage:
                 stage, since = STAGES.index(STAGE[0]), time.time()
-            shown = max(shown, estimate(stage, time.time() - since))
-            draw(progress_lines(tick, int(time.time() - start), shown))
+            # naik sedikit demi sedikit menuju perkiraan, tidak pernah melompat
+            gap = estimate(stage, time.time() - since) - shown[0]
+            shown[0] += min(max(gap, 0), 0.6)
+            draw(progress_lines(tick // 2, int(time.time() - start), shown[0]))
             tick += 1
 
     print("\033[?25l", end="")  # kursor disembunyikan
@@ -510,7 +519,12 @@ def loading():
         done.set()
         worker.join()
         if ok:  # tampilkan 100% sejenak sebelum layar utama
-            draw(progress_lines(0, int(time.time() - start), 100, True))
+            seconds = int(time.time() - start)
+            while shown[0] < 100:  # meluncur mulus ke 100%
+                shown[0] = min(shown[0] + 1, 100)
+                draw(progress_lines(0, seconds, shown[0]))
+                time.sleep(0.02)
+            draw(progress_lines(0, seconds, 100, True))
             time.sleep(0.8)
         print("\n" * 9 + "\033[?25h", end="", flush=True)
 
