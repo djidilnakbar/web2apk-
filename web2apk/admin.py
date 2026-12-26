@@ -1,32 +1,13 @@
 """Panel admin lokal. Hanya bisa dibuka di HP ini, tidak ikut ke terowongan internet."""
-import html, json, re, secrets, threading, time, urllib.parse
-from http.cookies import SimpleCookie
+import html, json, re, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import server
 
-PORT = 8090
+PORT = 0  # diisi acak saat panel dijalankan
 FILE = Path.home() / "web2apk" / "users.json"
-ENV = server.ROOT / "telegram.env"  # berisi ADMIN_PASSWORD, tidak ikut ke Git
-SESSIONS = set()
 lock = threading.Lock()
-
-
-def password():
-    """Dibaca setiap kali login, jadi perubahan langsung berlaku."""
-    try:
-        for line in ENV.read_text(encoding="utf-8").splitlines():
-            if line.startswith("ADMIN_PASSWORD="):
-                return line.split("=", 1)[1].strip()
-    except OSError:
-        pass
-    return ""
-
-
-def check(value):
-    real = password()
-    return bool(real) and secrets.compare_digest(value.encode(), real.encode())
 
 
 def users():
@@ -67,7 +48,6 @@ label{display:block;font-size:13px;color:var(--mute);margin-bottom:14px}
 input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;padding:14px 0}
 button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:14px;border:0;border-radius:12px;font:700 15px system-ui,sans-serif;cursor:pointer;background:var(--grad);color:#171206}
 button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.ghost{background:none;border:1px solid var(--line);color:var(--mute)}
 .user{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
 .ava{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#1a2031;color:var(--gold);font-weight:700;flex:none}
 .who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -77,8 +57,6 @@ button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(-
 .note{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;border:1px solid}
 .note.ok{color:var(--ok);background:#12231d;border-color:#24503a}.note.bad{color:var(--bad);background:#241419;border-color:#55303a}
 .empty{text-align:center;color:var(--mute);padding:22px 0;border-top:1px solid var(--line);font-size:14px}
-.login{text-align:center;padding:34px 22px}.login .logo{margin:0 auto 16px}.login h1{margin-bottom:2px}
-.login>p{color:var(--mute);font-size:13px;margin-bottom:24px}.login label{text-align:left}
 nav{position:fixed;left:0;right:0;bottom:0;background:#10141f;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:460px;margin:auto}
 nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:600}
@@ -87,12 +65,9 @@ nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);backgroun
 .info{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
 .info span{color:var(--mute)}.info b{font-weight:600;text-align:right;word-break:break-all}
 input::placeholder{color:#666d82}
-.eye{width:38px;height:38px;padding:0;margin-right:-8px;flex:none;background:none;color:var(--mute)}.eye[aria-pressed=true]{color:var(--gold)}
 [hidden]{display:none!important}"""
 
-SCRIPT = """const m=document.querySelector('.eye');if(m)m.onclick=()=>{const i=m.parentElement.querySelector('input'),v=i.type==='password';
-i.type=v?'text':'password';m.setAttribute('aria-pressed',v);m.setAttribute('aria-label',v?'Sembunyikan password':'Tampilkan password');i.focus()};
-document.addEventListener('click',e=>{const b=e.target.closest('.del');
+SCRIPT = """document.addEventListener('click',e=>{const b=e.target.closest('.del');
 if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent='Hapus?';
 const old=b.dataset.icon;setTimeout(()=>{b.classList.remove('arm');b.innerHTML=old},3000)});
 document.querySelectorAll('.del').forEach(b=>b.dataset.icon=b.innerHTML);
@@ -101,23 +76,20 @@ document.querySelectorAll('.user').forEach(r=>{r.hidden=!r.dataset.q.includes(s.
 document.getElementById('nihil').hidden=n>0})"""
 
 ICONS = {
-    "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     "home": '<path d="m3 11 9-7.5 9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
     "shield": '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
     "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.7 3-5.5 6.5-5.5s6 1.8 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
     "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4 3.7-6 8-6s7.3 2 8 6"/>',
     "add": '<circle cx="10" cy="8" r="4"/><path d="M3 21c.6-4 3.2-6 7-6 1.6 0 3 .4 4.200 1.1M18 14v6M15 17h6"/>',
     "id": '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h4M7 14h7M16 10h1"/>',
-    "lock": '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.500"/>',
     "box": '<path d="m12 3 8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/>',
     "search": '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
     "trash": '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
-    "out": '<path d="M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500"/>',
     "ok": '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.700 2.700L16 9.500"/>',
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
-        "users": ("Pengguna", "users"), "account": ("Akun", "user")}
+        "users": ("Pengguna", "users"), "account": ("Info", "user")}
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut"}
 
 
@@ -138,15 +110,6 @@ def page(body):
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="theme-color" content="#0b0e17"><title>Admin Web ke APK</title>'
             f'<style>{STYLE}</style></head><body><main>{body}</main><script>{SCRIPT}</script></body></html>').encode()
-
-
-def login_view(msg=""):
-    return page(f'<form class="card login" method="post" action="/login" style="margin-top:8vh">'
-                f'<div class="logo">{icon("shield")}</div><h1>Panel Admin</h1><p>Web ke APK</p>{note(msg)}'
-                + field("Password admin", "lock", 'type="password" name="password" placeholder="Masukkan password admin" '
-                        'autocomplete="current-password" autocapitalize="off" required',
-                        f'<button type="button" class="eye" aria-label="Tampilkan password" aria-pressed="false">{icon("eye")}</button>')
-                + '<button>Masuk</button></form>')
 
 
 def apk_count(uid):
@@ -189,8 +152,7 @@ def panel_view(msg="", kind="bad", tab="home"):
         info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
-        body = (f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
-                f'<form method="post" action="/logout"><button class="ghost">{icon("out")}Keluar</button></form>')
+        body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
     links = "".join(
         f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
@@ -204,12 +166,10 @@ class Admin(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def reply(self, body=b"", code=200, cookie=None, to=None):
+    def reply(self, body=b"", code=200, to=None):
         self.send_response(code)
         if to:
             self.send_header("Location", to)
-        if cookie is not None:
-            self.send_header("Set-Cookie", f"adm={cookie}; Path=/; HttpOnly; SameSite=Strict")
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
@@ -220,10 +180,6 @@ class Admin(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
-    def session(self):
-        c = SimpleCookie(self.headers.get("Cookie", "")).get("adm")
-        return c.value if c and c.value in SESSIONS else ""
-
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
         if not self.host_ok() or u.path != "/":
@@ -231,7 +187,7 @@ class Admin(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         msg = NOTES.get(q.get("ok", [""])[0], "")
         tab = q.get("tab", ["home"])[0]
-        self.reply(panel_view(msg, "ok", tab) if self.session() else login_view())
+        self.reply(panel_view(msg, "ok", tab))
 
     def do_POST(self):
         origin = self.headers.get("Origin")
@@ -239,19 +195,6 @@ class Admin(BaseHTTPRequestHandler):
             return self.reply(code=403)
         size = min(int(self.headers.get("Content-Length", 0)), 2000)
         q = {k: v[0].strip() for k, v in urllib.parse.parse_qs(self.rfile.read(size).decode()).items()}
-        if self.path == "/login":
-            with lock:
-                if not check(q.get("password", "")):
-                    time.sleep(2)  # memperlambat tebakan
-                    return self.reply(login_view("Password salah"), 401)
-            token = secrets.token_urlsafe(24)
-            SESSIONS.add(token)
-            return self.reply(code=303, cookie=token, to="/")
-        if not self.session():
-            return self.reply(code=303, to="/")
-        if self.path == "/logout":
-            SESSIONS.discard(self.session())
-            return self.reply(code=303, to="/")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
@@ -266,9 +209,8 @@ class Admin(BaseHTTPRequestHandler):
 
 
 def start():
-    try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Admin)
-    except OSError:
-        return print(f"  Panel admin gagal: port {PORT} sedang dipakai")
+    global PORT
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Admin)
+    PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     print(f"  Panel admin: http://localhost:{PORT}")

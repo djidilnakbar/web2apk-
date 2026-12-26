@@ -1,4 +1,4 @@
-.PHONY: menu web tele update password config paket clear deps setup test
+.PHONY: menu web tele update edit config paket clear deps setup test
 .DEFAULT_GOAL := menu
 
 TOOLS := python aapt2 javac d8 apksigner keytool cloudflared
@@ -20,8 +20,8 @@ tele: clear deps config
 	-@pkill -f "[p]ython -m web2apk"; sleep 1
 	@python -m web2apk.telegram
 
-# Ubah token, ID, atau password admin
-password:
+# Ubah token atau ID
+edit:
 	@nano telegram.env
 
 # Siapkan telegram.env sekali saja
@@ -37,11 +37,6 @@ config:
 	  fi; \
 	  chmod 600 telegram.env; \
 	fi
-	@if ! grep -q '^ADMIN_PASSWORD=.' telegram.env; then \
-	  printf '\nADMIN_PASSWORD=%s\n' "$$(python -c 'import secrets; print(secrets.token_urlsafe(9))')" >> telegram.env; \
-	  echo "  Password admin dibuat otomatis. Lihat atau ubah dengan: make password"; \
-	fi
-
 # Pasang web2apk-lengkap.zip terbaru dari folder Download, sekali per unduhan
 paket:
 	@z="$$(ls -t "$$HOME"/storage/downloads/web2apk-lengkap*.zip 2>/dev/null | head -n1)"; \

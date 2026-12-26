@@ -43,7 +43,7 @@ Alat build dan Android platform diunduh otomatis saat pertama dijalankan.
 | `make web` | Versi web lokal di Chrome |
 | `make tele` | Bot Telegram dan panel admin |
 | `make update` | Perbarui aplikasi dan lengkapi alat build |
-| `make password` | Ubah password admin, token, atau ID |
+| `make edit` | Ubah token atau ID |
 | `make test` | Jalankan tes otomatis |
 
 Hentikan dengan `CTRL + C`.
@@ -64,16 +64,12 @@ Semua pengaturan ada di `telegram.env` (contoh: `telegram.env.example`):
 ```
 BOT_TOKEN=token_dari_botfather
 OWNER_ID=id_telegram_anda
-ADMIN_PASSWORD=password_panel_admin
 ```
-
-Jika `ADMIN_PASSWORD` kosong, `make tele` membuatkan password acak.
 
 ## Panel admin
 
-Buka `http://localhost:8090` di HP yang menjalankan bot.
+Buka alamat `Panel admin` yang tampil di Termux setelah `make tele`, di HP yang sama. Port-nya acak setiap dijalankan. Tanpa password; hanya bisa diakses dari HP itu sendiri.
 
-![Panel admin](docs/panel-admin.png)
 
 ## Pembaruan
 
@@ -96,7 +92,7 @@ tests/            Tes otomatis
 
 ## Keamanan
 
-- Token bot dan password admin disimpan di `telegram.env` dan tidak ikut ke Git.
+- Token bot disimpan di `telegram.env` dan tidak ikut ke Git.
 - Daftar pengguna dan kunci tanda tangan disimpan di `~/web2apk/`, di luar repositori.
 - Cadangkan `~/web2apk/key.jks`. Tanpa kunci ini, aplikasi lama tidak dapat diperbarui.
 - Kunci tanda tangan memakai kata sandi bawaan. Jangan dipakai untuk rilis di Play Store.
