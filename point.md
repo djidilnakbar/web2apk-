@@ -410,3 +410,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: label menjadi "Owner" di daftar, detail, dan pengaturan bot. Tulisan Owner tidak diulang jika owner tanpa nama.
 - File: web2apk/admin.py
 - Diuji di browser Chromium (bot tiruan). Belum: dicoba di HP.
+
+## Poin 71: Pesan bot menampilkan Owner (26 Des 2026)
+- Permintaan: jika menjadi owner, tampilkan Owner, sangat profesional.
+- Hasil: baris "Masa aktif: Permanen" di sambutan diganti "Status: Owner" khusus owner. Pengguna lain tetap "Masa aktif". Pesan ikut berubah saat owner diganti dari panel (bot sedang berjalan).
+- Pesan lama owner perlu /start sekali setelah pembaruan.
+- File: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.

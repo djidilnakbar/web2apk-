@@ -34,6 +34,11 @@ def until_of(uid):
     return None if uid == OWNER else admin.expiry().get(uid)
 
 
+def shown_state(uid):
+    """Penanda isi sambutan; berubah berarti pesan perlu diperbarui."""
+    return "owner" if str(uid) == OWNER else until_of(uid)
+
+
 def valid(value):
     uid = value.split(".")[0]
     ok = secrets.compare_digest(value.encode(), ticket(uid).encode())
@@ -224,6 +229,8 @@ SHOWN = {}  # batas waktu yang sedang tampil di tiap pesan sambutan
 
 
 def welcome_text(chat):
+    if str(chat) == OWNER:
+        return f"{WELCOME}\n\n<b>Status:</b> Owner"
     until = until_of(chat)
     line = "Permanen" if until is None else f"Sampai {admin.date(until)}"
     return f"{WELCOME}\n\n<b>Masa aktif:</b> {line}"
@@ -463,7 +470,7 @@ def sync_access():
                 continue
             allowed = bool(permitted(chat))
             locked = waiting().get(key) == message  # pesan sedang menampilkan penolakan
-            until = until_of(chat)
+            until = shown_state(chat)
             renewed = allowed and not locked and SHOWN.setdefault(key, until) != until
             if allowed != locked and not renewed:  # tampilan sudah sesuai
                 continue
@@ -517,7 +524,7 @@ def greet(chat, command=None):
         else:  # tanpa gambar, bot tetap membalas
             sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML", "reply_markup": contact})
     keep_one(chat, sent, command)
-    SHOWN[f"{TOKEN.split(':')[0]}:{chat}"] = until_of(chat)
+    SHOWN[f"{TOKEN.split(':')[0]}:{chat}"] = shown_state(chat)
     waiting(chat, None if permitted(chat) else sent["message_id"])
 
 
