@@ -229,7 +229,12 @@ label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-
 #batal{background:rgba(240,138,149,.1);border:1px solid rgba(240,138,149,.5)}
 .pair.acts button{font-size:13px;gap:5px;padding:12px 2px}.pair.acts button svg{width:16px;height:16px}
 .pair.acts:has(#batal:not([hidden])) svg{display:none}
-.unblock{background:rgba(95,201,138,.1);border:1px solid rgba(95,201,138,.5);color:var(--ok)}"""
+.unblock{background:rgba(95,201,138,.1);border:1px solid rgba(95,201,138,.5);color:var(--ok)}
+.mini button{width:auto;min-height:38px;padding:8px 16px;gap:7px;border-radius:10px;font-size:13px}.mini button svg{width:15px;height:15px}
+.box{max-width:290px;border-radius:18px;padding:18px 18px 12px;text-align:left}.box h3{font-size:16px}.box p{font-size:13px;margin-bottom:14px}
+.box .two{display:flex;justify-content:flex-end;gap:6px}.box .two button{width:auto;min-width:68px;padding:8px 14px;border:0;border-radius:9px;font-size:13px}
+.box .no{background:none;color:var(--mute)}
+.box.safe .yes{background:var(--ok);color:#06180e}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
@@ -280,6 +285,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const SIZE={detik:1,menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
 if(f.getAttribute('action')==='/block')return['Blokir ID ini?','ID ini tidak bisa memakai bot sampai blokirnya dibuka.',true];
+if(f.getAttribute('action')==='/unblock')return['Buka blokir ID ini?','ID ini tidak lagi diblokir.',false,true];
 if(f.elements.unit&&f.elements.unit.value==='permanen')return['Jadikan permanen?','Akses pengguna tidak akan dibatasi waktu.',false];
 if(f.elements.do&&f.elements.do.value==='end')return['Akhiri akses?','Pengguna tidak bisa memakai bot sampai diberi waktu lagi.',true];
 if(f.elements.do&&f.elements.do.value==='forever')return['Jadikan permanen?','Akses pengguna tidak akan dibatasi waktu.',false];
@@ -289,17 +295,17 @@ if(!n)return null;
 if(b.value==='set')return['Atur waktu?','Sisa waktu akan diganti menjadi '+n+' '+unit+', dihitung mulai sekarang.',false];
 const over=less&&n*SIZE[unit]>=(Number(f.dataset.until)-Date.now()/1000);
 return[less?'Kurangi waktu?':'Tambah waktu?',n+' '+unit+(less?' akan dikurangi.':' akan ditambahkan.')+(over?' Sisa waktu habis dan akses langsung berakhir.':''),less]}
-function ask(title,text,risk,ok){
+function ask(title,text,risk,ok,safe){
 const d=document.createElement('div');d.className='ask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-d.innerHTML='<div class="box'+(risk?' risk':'')+'"><h3></h3><p></p><div class="two"><button type="button" class="no">Batal</button><button type="button" class="yes">Oke</button></div></div>';
+d.innerHTML='<div class="box'+(risk?' risk':safe?' safe':'')+'"><h3></h3><p></p><div class="two"><button type="button" class="no">Batal</button><button type="button" class="yes">Oke</button></div></div>';
 d.querySelector('h3').textContent=title;d.querySelector('p').textContent=text;
 const close=()=>{d.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
 d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no'))close();else if(e.target.closest('.yes')){close();ok()}});
 addEventListener('keydown',esc);document.body.append(d);d.querySelector('.no').focus({preventScroll:true})}
 let agreed=false;
 document.addEventListener('submit',e=>{const f=e.target,b=e.submitter;
-if(!agreed&&['/time','/block'].includes(f.getAttribute('action'))){const q=question(f,b);
-if(q){e.preventDefault();document.activeElement.blur();ask(...q,()=>{agreed=true;f.requestSubmit(b||undefined);agreed=false});return}}
+if(!agreed&&['/time','/block','/unblock'].includes(f.getAttribute('action'))){const q=question(f,b);
+if(q){e.preventDefault();document.activeElement.blur();ask(q[0],q[1],q[2],()=>{agreed=true;f.requestSubmit(b||undefined);agreed=false},q[3]);return}}
 keep()})"""
 
 ICONS = {
@@ -398,13 +404,13 @@ def user_row(uid, name, removable=True):
 
 
 def block_form(uid, label, name=""):
-    return (f'<form method="post" action="/block"><input type="hidden" name="id" value="{html.escape(uid)}">'
+    return (f'<form class="mini" method="post" action="/block"><input type="hidden" name="id" value="{html.escape(uid)}">'
             f'<input type="hidden" name="name" value="{html.escape(name)}">'
             f'<button class="danger">{icon("ban")}{label}</button></form>')
 
 
 def unblock_form(uid, label):
-    return (f'<form method="post" action="/unblock"><input type="hidden" name="id" value="{html.escape(uid)}">'
+    return (f'<form class="mini" method="post" action="/unblock"><input type="hidden" name="id" value="{html.escape(uid)}">'
             f'<button class="unblock">{icon("ok")}{label}</button></form>')
 
 
@@ -434,7 +440,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
                 f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div></div>'
                 '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + (time_card(uid) if uid in members else "")
-        control = unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir pengguna", data[uid])
+        control = unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])
         body += f'<section class="card"><h2>{icon("ban")}Blokir</h2>{control}</section>'
     elif tab == "users":
         rows = "".join(user_row(u, n, u in members) for u, n in data.items())

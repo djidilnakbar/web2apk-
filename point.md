@@ -524,3 +524,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tab dihapus. Blokir/Buka blokir di Detail Pengguna, selebar kotak. ID diblokir tetap tampil di daftar Pengguna agar bisa dibuka. Menggantikan tab di Poin 88.
 - File: web2apk/admin.py
 - Diuji di Chromium. Belum: dicoba di HP.
+
+## Poin 90: Tombol blokir kecil dan dialog Batal/Oke (26 Des 2026)
+- Permintaan: tombol Blokir dan Buka blokir kecil seperti di HP; Buka blokir memakai Batal/Oke; sangat profesional.
+- Hasil: dua tombol ringkas berikon. Buka blokir kini memakai dialog. Semua dialog Batal/Oke dibuat kecil, tombol di kanan bawah.
+- File: web2apk/admin.py (menggantikan tombol selebar kotak di Poin 89)
+- Belum: dicoba di HP.
