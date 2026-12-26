@@ -434,3 +434,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: gaya sama dengan mode bot (judul, garis gradasi, Status, Alamat, Berhenti); kolom diratakan.
 - File: web2apk/server.py, web2apk/admin.py
 - Belum: dicoba di Termux.
+
+## Poin 75: Tampilan make update (26 Des 2026)
+- Permintaan: perbagus teks pembaruan; ada pembaruan di repo otomatis update, tidak ada tampil "tidak ada pembaruan".
+- Hasil: tampilan berwarna sama dengan mode lain, baris Status dan Versi. Hasil terlihat 3 detik sebelum layar dibersihkan. Cara kerja pembaruan tidak berubah.
+- File: update.sh, install.sh
+- Diuji dengan repo tiruan. Belum: dicoba di Termux.
