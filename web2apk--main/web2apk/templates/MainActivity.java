@@ -143,8 +143,8 @@ public class MainActivity extends Activity {
         } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
     }
 
-    // Splash layar penuh tampil tepat 3,5 detik, sudah termasuk efek memudar
-    static final int SPLASH_MS = 3500, FADE_MS = 300;
+    // Splash layar penuh tampil 3,7 detik, sudah termasuk efek memudar
+    static final int SPLASH_MS = 3700, FADE_MS = 300;
     android.view.View splash, loadingBar;
     WebView intro; // splash HTML
     boolean started, splashReady, counting, pageDone;
@@ -241,7 +241,10 @@ public class MainActivity extends Activity {
         if (splash == null) return;
         final android.view.View view = splash;
         if (!pageDone) showLoading(); // website lambat: garis pemuatan tipis, bukan layar kosong
-        view.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
+        view.animate().alpha(0f).setDuration(FADE_MS)
+            .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        // Dilepas lewat pewaktu sendiri: durasi tetap 3,7 detik walau animasi perangkat dimatikan
+        view.postDelayed(new Runnable() {
             public void run() {
                 ((android.view.ViewGroup) view.getParent()).removeView(view);
                 if (view instanceof WebView) ((WebView) view).destroy();
@@ -250,7 +253,7 @@ public class MainActivity extends Activity {
                 fullScreen(false);
                 if (appOrientation != null) setRequestedOrientation(appOrientation);
             }
-        });
+        }, FADE_MS);
     }
 
     void showLoading() {

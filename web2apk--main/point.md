@@ -688,3 +688,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan durasi 3,2 detik di Poin 108. APK lama harus dibuat ulang.
 - File: web2apk/templates/MainActivity.java, web2apk/ui/index.html, app.js
 - Teks studio sudah diuji di Chromium. Belum: APK dibuat dan dicoba di HP.
+
+## Poin 116: Splash screen 3,7 detik (26 Des 2026)
+- Permintaan: splash screen wajib 3,7 detik; sangat profesional.
+- Hasil: splash foto dan HTML tampil 3,7 detik (termasuk memudar 0,3 detik yang lebih halus). Durasi tetap sama walau animasi perangkat dimatikan. Teks studio ikut diperbarui.
+- Menggantikan durasi 3,5 detik di Poin 115. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java, web2apk/ui/index.html, app.js
+- Belum: APK dibuat dan dicoba di HP.
