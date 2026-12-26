@@ -681,3 +681,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - APK lama harus dibuat ulang.
 - File: web2apk/templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 115: Jeda dihapus, splash 3,5 detik (26 Des 2026)
+- Permintaan: hapus total jeda 1 detik; splash wajib 3,5 detik; sangat profesional.
+- Hasil: jeda dan indikator dihapus (Poin 114 dibatalkan). Splash foto dan HTML tampil 3,5 detik (termasuk memudar 0,3 detik), lalu langsung masuk aplikasi.
+- Menggantikan durasi 3,2 detik di Poin 108. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java, web2apk/ui/index.html, app.js
+- Teks studio sudah diuji di Chromium. Belum: APK dibuat dan dicoba di HP.

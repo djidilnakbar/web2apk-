@@ -222,7 +222,7 @@ $("icon").onchange=()=>{
   img.src=URL.createObjectURL(f);
 };
 const htmlMark=on=>$("splashimg").parentNode.classList.toggle("ishtml",on);
-const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto atau HTML · 3,2 detik\n1080 × 1920 piksel";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
+const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto atau HTML · 3,5 detik\n1080 × 1920 piksel";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
 $("nosplash").onclick=clearSplash;
 $("splash").onchange=()=>{
   const f=$("splash").files[0];if(!f)return;
@@ -232,7 +232,7 @@ $("splash").onchange=()=>{
     if(img.width!==1080||img.height!==1920){URL.revokeObjectURL(img.src);clearSplash();return say("Ukuran foto harus 1080 × 1920 piksel",true)}
     const c=document.createElement("canvas");c.width=1080;c.height=1920;
     const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto siap digunakan\n1080 × 1920 piksel · 3,2 detik";
+    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto siap digunakan\n1080 × 1920 piksel · 3,5 detik";
     $("splashimg").src=url;$("splashimg").hidden=false;$("splashph").style.display="none";$("nosplash").hidden=false;URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say("Gunakan berkas JPG atau PNG",true);
@@ -244,7 +244,7 @@ function pickHtml(f){
   const r=new FileReader();
   r.onload=()=>{splashHtml=r.result.split(",")[1]||null;splash=null;
     $("splashimg").src=HTML_MARK;$("splashimg").hidden=false;$("splashph").style.display="none";htmlMark(true);
-    $("splashnote").textContent="HTML siap digunakan\n"+f.name+" · 3,2 detik";$("nosplash").hidden=false};
+    $("splashnote").textContent="HTML siap digunakan\n"+f.name+" · 3,5 detik";$("nosplash").hidden=false};
   r.readAsDataURL(f);
 }
 $("make").onclick=async()=>{
