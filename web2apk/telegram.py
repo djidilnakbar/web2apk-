@@ -55,6 +55,12 @@ e.preventDefault();e.stopImmediatePropagation();
 w.openLink(location.origin+"/dl?t=__T__")},true)</script>"""
 
 
+# Halaman yang sudah terbuka (atau diminimalkan) ikut terkunci saat akses dicabut.
+GUARD_JS = """<script>(function(){function cek(){
+fetch("/akses",{cache:"no-store"}).then(function(r){if(r.status===403)location.reload()}).catch(function(){})}
+setInterval(cek,3000);document.addEventListener("visibilitychange",cek);addEventListener("focus",cek)})()</script>"""
+
+
 def public_host(url):
     """Cegah pengguna lain memeriksa alamat jaringan lokal Anda."""
     try:
@@ -82,7 +88,7 @@ class Handler(server.Handler):
         if code == 200 and ctype.startswith("text/html") and isinstance(body, bytes):
             js = INSTALL_JS.replace("__T__", dl_ticket(self.uid, int(time.time()) + 43200)).encode()
             # unduhan otomatis bawaan tidak jalan di Telegram, diganti tombol unduh
-            body = body.replace(b"location.href=j.apk;", b"", 1).replace(b"</body>", js + b"</body>", 1)
+            body = body.replace(b"location.href=j.apk;", b"", 1).replace(b"</body>", js + GUARD_JS.encode() + b"</body>", 1)
         return super().send(code, ctype, body, *args, **kwargs)
 
     def download(self, query):
@@ -117,6 +123,8 @@ class Handler(server.Handler):
             self.uid, self.cookie, self.path = valid(k), True, "/"
         elif not self.allowed():
             return self.send(403, "text/html; charset=utf-8", denied_page())
+        if u.path == "/akses":  # tanpa akses sudah dibalas 403 di atas
+            return self.send(200, "text/plain", b"ok")
         if u.path.startswith("/apk/") and not u.path.startswith(f"/apk/u{self.uid}."):
             return self.send(403, "text/plain", b"forbidden")
         if u.path == "/check" and self.uid != OWNER:

@@ -200,3 +200,13 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 
 ## Poin 35: Langsung bisa dipakai tanpa mengetik source (26 Des 2026)
 - Jawaban: sudah ada di kode sejak Poin 34. Cukup pasang zip terbaru dan jalankan `make` sekali; `source` tidak perlu.
+
+## Poin 36: Akses dicabut tapi halaman minimize masih bisa dibuka (26 Des 2026)
+- Penyebab: halaman studio yang sudah terbuka tetap tampil (server hanya memeriksa saat ada permintaan).
+- Hasil: halaman memeriksa akses tiap 3 detik dan saat dibuka lagi; jika dicabut langsung berganti ke "tidak memiliki akses".
+- Catatan: bilah "web2apk" di bawah chat milik Telegram, tidak bisa ditutup bot.
+- File: web2apk/telegram.py
+
+## Poin 37: Warna tombol pengaturan bot (26 Des 2026)
+- Hasil: Edit Perubahan emas, Simpan Perubahan hijau, Batalkan Perubahan merah.
+- File: web2apk/admin.py

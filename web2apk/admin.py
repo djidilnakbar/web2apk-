@@ -70,21 +70,22 @@ input::placeholder{color:#666d82}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
 .close{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);color:var(--mute);-webkit-tap-highlight-color:transparent}
 input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color:var(--line);color:var(--mute)}
-#ubah.ghost{background:none;border:1px solid var(--line);color:var(--mute)}
+#ubah.save{background:linear-gradient(110deg,#8fe3b2,#3fae74);color:#06180e}
+#ubah.cancel{background:rgba(240,138,149,.1);border:1px solid rgba(240,138,149,.5);color:#f08a95}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
 @keyframes toast{from{opacity:0;translate:0 -6px}}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
-const set=(text,type,ghost)=>{u.querySelector('span').textContent=text;u.type=type;u.classList.toggle('ghost',ghost)};
+const set=(text,type,look)=>{u.querySelector('span').textContent=text;u.type=type;u.className=look};
 const lock=v=>inputs.forEach(i=>i.readOnly=v);
 const changed=()=>inputs.some(i=>i.value!==i.defaultValue&&!(i===token&&!i.value));
 token.addEventListener('focus',()=>{if(!token.readOnly&&token.value===token.defaultValue)token.select()});
-f.addEventListener('input',()=>changed()?set('Simpan Perubahan','submit',false):set('Batalkan Perubahan','button',true));
+f.addEventListener('input',()=>changed()?set('Simpan Perubahan','submit','save'):set('Batalkan Perubahan','button','cancel'));
 u.addEventListener('click',e=>{if(u.type==='submit')return;e.preventDefault();
-if(token.readOnly){lock(false);set('Batalkan Perubahan','button',true)}
-else{f.reset();lock(true);set('Edit Perubahan','button',false)}})}
+if(token.readOnly){lock(false);set('Batalkan Perubahan','button','cancel')}
+else{f.reset();lock(true);set('Edit Perubahan','button','')}})}
 const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
