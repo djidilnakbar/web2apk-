@@ -470,3 +470,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: menu dalam bingkai emas ganda, judul di tengah, pilihan berwarna. Lebar 38 kolom.
 - File: menu.sh
 - Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 81: Urutan perintah dan warna (26 Des 2026)
+- Permintaan: berwarna-warni; make web, make tele, make update ditaruh di depan mw, mt, mu.
+- Hasil: urutan perintah lengkap, singkatan, keterangan. Bingkai dan judul bergradasi.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 82: Susunan menu sesuai contoh (26 Des 2026)
+- Permintaan: "mw make web : buka di chrome", "mk make tele : buka di tele", "mu make update : perbarui".
+- Hasil: susunan singkatan, perintah, titik dua, keterangan. Tele tetap mt, karena mk sudah dipakai untuk menu (Poin 77); "mk" dianggap salah ketik.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.

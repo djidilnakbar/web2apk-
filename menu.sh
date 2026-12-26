@@ -25,31 +25,38 @@ if [ -n "${PREFIX:-}" ]; then
 fi
 
 # Warna hanya dipakai di terminal
-B="" R="" GOLD="" LIGHT="" DEEP="" GREEN="" CYAN="" PINK="" GREY="" WHITE=""
+B="" R="" GOLD="" GREEN="" CYAN="" PINK="" GREY="" WHITE=""
+C=("" "" "" "" "" "")
 if [ -t 1 ]; then
   e=$'\e[38;5;'
   B=$'\e[1m' R=$'\e[0m'
-  GOLD="${e}220m" LIGHT="${e}229m" DEEP="${e}178m" GREEN="${e}84m" CYAN="${e}87m"
-  PINK="${e}212m" GREY="${e}245m" WHITE="${e}255m"
+  GOLD="${e}220m" GREEN="${e}84m" CYAN="${e}87m" PINK="${e}212m" GREY="${e}250m" WHITE="${e}255m"
+  C=("$GOLD" "${e}215m" "$PINK" "${e}141m" "${e}111m" "$CYAN")
 fi
-line='══════════════════════════════════'   # lebar isi bingkai: 34 kolom
-edge() { printf '  %s%s%s%s%s\n' "$DEEP" "$1" "$line" "$2" "$R"; }
-side() { printf '  %s║%s%b%s║%s\n' "$DEEP" "$R" "$1" "$DEEP" "$R"; }
-# warna, tanda, perintah singkat, keterangan, perintah lengkap
-row() { side "$(printf ' %s%s %s%s %s%-14s  %s%-11s %s' "$1$B" "$2" "$3" "$R" "$WHITE" "$4" "$GREY" "$5" "$R")"; }
-blank() { side '                                  '; }
+# Garis bingkai bergradasi: 36 kolom (6 warna), warna sisi kiri dan kanan mengikuti ujungnya
+part='══════' mid='══════'
+edge() {
+  printf '  %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n' "${C[0]}" "$1" "$part" "${C[1]}" "$part" \
+    "${C[2]}" "$mid" "${C[3]}" "$mid" "${C[4]}" "$part" "${C[5]}" "$part" "$2" "$R" "" ""
+}
+side() { printf '  %s║%s%b%s║%s\n' "${C[0]}" "$R" "$1" "${C[5]}" "$R"; }
+blank() { side '                                    '; }
+# warna, perintah singkat, perintah lengkap, keterangan
+row() { side "$(printf ' %s%-4s%s%-11s %s: %s%-16s %s' "$1$B" "$2" "$R$GREY" "$3" "$1" "$WHITE" "$4" "$R")"; }
+
+title="${C[0]}W ${C[1]}E ${C[2]}B ${C[3]}2 ${C[4]}A ${C[5]}P ${C[5]}K"
 
 printf '\n'
 edge ╔ ╗
 blank
-side "        ${GOLD}${B}◆  ${LIGHT}W E B 2 A P K  ${GOLD}◆${R}       "
-side "     ${GREY}Website menjadi aplikasi${R}     "
+side "         ${B}${GOLD}◆  ${title}  ${CYAN}◆${R}        "
+side "      ${GREY}Website menjadi aplikasi${R}      "
 blank
 edge ╠ ╣
 blank
-row "$CYAN" "◈" mw "Buka di Chrome" "make web"
-row "$GREEN" "●" mt "Bot Telegram" "make tele"
-row "$PINK" "↻" mu "Perbarui" "make update"
+row "$CYAN" mw "make web" "Buka di Chrome"
+row "$GREEN" mt "make tele" "Buka di Telegram"
+row "$PINK" mu "make update" "Perbarui"
 blank
 edge ╚ ╝
 printf '\n'
