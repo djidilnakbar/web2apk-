@@ -649,3 +649,28 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: label "Opsional" pada Gambar aplikasi dihapus. Menekan Lanjutkan tanpa gambar menahan halaman, kartu berbingkai merah dan muncul notifikasi "Pilih gambar aplikasi". Server juga menolak pembuatan tanpa gambar.
 - File: web2apk/ui/index.html, app.js, style.css, server.py
 - Sudah diuji di Chromium. Belum: dicoba di HP.
+
+## Poin 110: Teks kartu lebih rapi, label Opsional diperkecil (26 Des 2026)
+- Permintaan: teks sangat rapi lagi, teks "Opsional" lebih kecil, sangat profesional.
+- Hasil: label Opsional lebih kecil; kedua kartu memakai ukuran dan jarak baris yang sama; bingkai gambar terpilih sama-sama emas utuh; bingkai emas yang menempel setelah kartu diketuk dihilangkan; nama berkas panjang dipotong dengan "…"; tombol Hapus splash diperkecil.
+- File: web2apk/ui/style.css, app.js
+- Sudah diuji di Chromium (lebar 360). Belum: dicoba di HP.
+
+## Poin 111: Posisi label Opsional (26 Des 2026)
+- Permintaan: label Opsional belum pas, naik sedikit, sangat profesional.
+- Hasil: bingkai label sejajar dengan judul "Splash screen" dan tulisan berada di tengah bingkai.
+- File: web2apk/ui/style.css
+- Sudah diukur di Chromium (lebar 360). Belum: dicoba di HP.
+
+## Poin 112: Teks halaman Identitas diseragamkan (26 Des 2026)
+- Permintaan: teks sangat rapi dan profesional.
+- Hasil: kedua kartu memakai pola dua baris (format, lalu ukuran). "Kode versi (opsional, angka)" menjadi "Kode versi" dengan label Opsional yang sama seperti Splash screen.
+- File: web2apk/ui/index.html, app.js, style.css
+- Sudah diuji di Chromium (lebar 360). Belum: dicoba di HP.
+
+## Poin 113: Notifikasi 1,7 detik dan teksnya (26 Des 2026)
+- Permintaan: notifikasi hilang otomatis dalam 1,7 detik; teks lebih profesional.
+- Hasil: berlaku di studio dan panel admin. Kalimat notifikasi ditulis ulang, singkat dan seragam (contoh: "Tambahkan gambar aplikasi", "Ukuran foto harus 1080 × 1920 piksel", "Akses berhasil diakhiri").
+- Menggantikan durasi 1 detik di Poin 13.
+- File: web2apk/ui/app.js, web2apk/server.py, web2apk/admin.py, web2apk/telegram.py
+- Sudah diuji di Chromium (studio). Belum: panel admin dan HP.

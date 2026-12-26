@@ -11,7 +11,7 @@ const spin='<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentCol
 // notifikasi mengambang di atas, hilang sendiri setelah 1 detik
 let sayTimer,errTimer;
 document.body.append($("msg"));
-const say=(t,e)=>{clearTimeout(sayTimer);$("msg").textContent=t;$("msg").className=e?"err":"";if(t)sayTimer=setTimeout(()=>$("msg").textContent="",1000)};
+const say=(t,e)=>{clearTimeout(sayTimer);$("msg").textContent=t;$("msg").className=e?"err":"";if(t)sayTimer=setTimeout(()=>$("msg").textContent="",1700)};
 let timer,frame;
 function loading(b){
   clearInterval(timer);cancelAnimationFrame(frame);
@@ -121,7 +121,7 @@ $("files").onchange=()=>{
   $("list").replaceChildren(...(one?[]:fs.map(f=>row(f.name,f.size))));
   if(one)return inspect(fs[0]);
   if(!fs.length)return note("Wajib menyertakan file index.html");
-  if(fs.some(isZip))return note("Pilih satu ZIP saja, tanpa file lain","bad");
+  if(fs.some(isZip))return note("Pilih satu berkas ZIP saja","bad");
   if(fs.some(f=>f.name==="index.html"))note(fs.length+" file siap digunakan","ok");
   else note("index.html belum dipilih","bad");
 };
@@ -166,23 +166,23 @@ function clearError(){
 function problem(i){
   if(i===0){
     if(mode==="url"){
-      if(!$("url").value)return["url","Masukkan URL terlebih dahulu"];
-      return chk.state==="bad"?["url",chk.title]:chk.state==="load"?["url","Tunggu, alamat sedang diperiksa"]:null;
+      if(!$("url").value)return["url","Masukkan alamat URL"];
+      return chk.state==="bad"?["url",chk.title]:chk.state==="load"?["url","Alamat sedang diperiksa"]:null;
     }
-    if(mode==="code")return $("code").value.trim()?null:["code","Masukkan kode HTML terlebih dahulu"];
+    if(mode==="code")return $("code").value.trim()?null:["code","Masukkan kode HTML"];
     const fs=[...$("files").files];
-    if(!fs.length)return["files","Masukkan file terlebih dahulu"];
-    if(fs.length===1&&isZip(fs[0]))return zip.state==="ok"?null:["files",zip.state==="load"?"Tunggu, ZIP sedang diperiksa":zip.error];
-    if(fs.some(isZip))return["files","Pilih satu ZIP saja, tanpa file lain"];
-    return fs.some(f=>f.name==="index.html")?null:["files","File index.html wajib disertakan"];
+    if(!fs.length)return["files","Pilih berkas proyek"];
+    if(fs.length===1&&isZip(fs[0]))return zip.state==="ok"?null:["files",zip.state==="load"?"ZIP sedang diperiksa":zip.error];
+    if(fs.some(isZip))return["files","Pilih satu berkas ZIP saja"];
+    return fs.some(f=>f.name==="index.html")?null:["files","Sertakan berkas index.html"];
   }
   if(i===1){
-    if(!icon)return["icon","Pilih gambar aplikasi"];
-    if(!$("name").value.trim())return["name","Nama aplikasi wajib diisi"];
-    if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test($("id").value.trim()))return["id","ID paket tidak valid. Contoh: com.saya.app"];
-    if(!/^[0-9A-Za-z._-]{1,30}$/.test($("ver").value.trim()))return["ver","Versi wajib diisi. Contoh: 1.0.0"];
+    if(!icon)return["icon","Tambahkan gambar aplikasi"];
+    if(!$("name").value.trim())return["name","Masukkan nama aplikasi"];
+    if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test($("id").value.trim()))return["id","Format ID paket: com.saya.app"];
+    if(!/^[0-9A-Za-z._-]{1,30}$/.test($("ver").value.trim()))return["ver","Format versi: 1.0.0"];
     const c=$("vcode").value.trim();
-    if(c&&!(/^[0-9]{1,10}$/.test(c)&&+c>=1&&+c<=2100000000))return["vcode","Kode versi harus angka 1 sampai 2100000000"];
+    if(c&&!(/^[0-9]{1,10}$/.test(c)&&+c>=1&&+c<=2100000000))return["vcode","Kode versi: angka 1–2100000000"];
   }
   return null;
 }
@@ -194,7 +194,7 @@ function next(i){
   box.classList.add("invalid");el.setAttribute("aria-invalid","true");
   err.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span>';
   err.lastChild.textContent=p[1];
-  document.body.append(err);clearTimeout(errTimer);errTimer=setTimeout(()=>{err.remove();$("urlnote").hidden=false},1000);if(p[0]==="url")$("urlnote").hidden=true;
+  document.body.append(err);clearTimeout(errTimer);errTimer=setTimeout(()=>{err.remove();$("urlnote").hidden=false},1700);if(p[0]==="url")$("urlnote").hidden=true;
   if(el.type!=="file")el.focus({preventScroll:true});
   box.scrollIntoView({block:"center",behavior:"smooth"});
 }
@@ -214,37 +214,37 @@ $("icon").onchange=()=>{
   const f=$("icon").files[0];if(!f)return;
   const img=new Image();
   img.onload=()=>{
-    if(img.width!==512||img.height!==512){URL.revokeObjectURL(img.src);clearIcon();return say("Gambar wajib 512 × 512 (foto ini "+img.width+" × "+img.height+")",true)}
+    if(img.width!==512||img.height!==512){URL.revokeObjectURL(img.src);clearIcon();return say("Ukuran gambar harus 512 × 512 piksel",true)}
     const small=square(img,192);icon={small:small.split(",")[1],large:square(img,432,288).split(",")[1]};
     $("iconimg").src=small;$("iconimg").hidden=false;$("iconph").style.display="none";$("iconnote").textContent="Gambar siap digunakan\n512 × 512 piksel";URL.revokeObjectURL(img.src);
   };
-  img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
+  img.onerror=()=>say("Gunakan berkas JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
 const htmlMark=on=>$("splashimg").parentNode.classList.toggle("ishtml",on);
-const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto 1080 × 1920 atau HTML\nDurasi 3,2 detik";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
+const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto atau HTML · 3,2 detik\n1080 × 1920 piksel";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
 $("nosplash").onclick=clearSplash;
 $("splash").onchange=()=>{
   const f=$("splash").files[0];if(!f)return;
   if(/\.html?$/i.test(f.name)||f.type==="text/html")return pickHtml(f);
   const img=new Image();
   img.onload=()=>{
-    if(img.width!==1080||img.height!==1920){URL.revokeObjectURL(img.src);clearSplash();return say("Foto wajib 1080 × 1920 (foto ini "+img.width+" × "+img.height+")",true)}
+    if(img.width!==1080||img.height!==1920){URL.revokeObjectURL(img.src);clearSplash();return say("Ukuran foto harus 1080 × 1920 piksel",true)}
     const c=document.createElement("canvas");c.width=1080;c.height=1920;
     const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto siap digunakan\n1080 × 1920 · 3,2 detik";
+    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto siap digunakan\n1080 × 1920 piksel · 3,2 detik";
     $("splashimg").src=url;$("splashimg").hidden=false;$("splashph").style.display="none";$("nosplash").hidden=false;URL.revokeObjectURL(img.src);
   };
-  img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
+  img.onerror=()=>say("Gunakan berkas JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
 // Splash HTML: satu berkas, maksimal 2 MB
 function pickHtml(f){
-  if(f.size>2*1048576){clearSplash();return say("HTML terlalu besar, maksimal 2 MB",true)}
+  if(f.size>2*1048576){clearSplash();return say("Ukuran HTML maksimal 2 MB",true)}
   const r=new FileReader();
   r.onload=()=>{splashHtml=r.result.split(",")[1]||null;splash=null;
     $("splashimg").src=HTML_MARK;$("splashimg").hidden=false;$("splashph").style.display="none";htmlMark(true);
-    $("splashnote").textContent="HTML siap · 3,2 detik\n"+f.name;$("nosplash").hidden=false};
+    $("splashnote").textContent="HTML siap digunakan\n"+f.name+" · 3,2 detik";$("nosplash").hidden=false};
   r.readAsDataURL(f);
 }
 $("make").onclick=async()=>{

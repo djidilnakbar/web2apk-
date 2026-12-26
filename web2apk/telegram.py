@@ -572,13 +572,13 @@ class Settings:
         global TOKEN, OWNER
         token = TOKEN if token in ("", self.masked()) else token
         if not re.fullmatch(r"[0-9]{5,15}", owner):
-            return "ID Telegram harus berupa angka"
+            return "ID Telegram hanya boleh berupa angka"
         if not re.fullmatch(r"[0-9]{5,15}:[A-Za-z0-9_-]{30,}", token):
             return "Format token tidak valid"
         try:
             api("getMe", token=token, timeout=15)
         except Exception:
-            return "Token ditolak Telegram atau internet bermasalah. Tidak ada yang diubah."
+            return "Token tidak dapat diverifikasi"
         lines = ENV.read_text().splitlines() if ENV.is_file() else []
         lines = [l for l in lines if not l.startswith(("BOT_TOKEN=", "OWNER_ID="))]
         tmp = ENV.with_name("telegram.env.tmp")

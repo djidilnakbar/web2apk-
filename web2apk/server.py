@@ -89,10 +89,10 @@ def build(q):
     step = lambda n: PROGRESS.__setitem__(job, n)
     step(0)
     if not q.get("icon"):
-        raise RuntimeError("Pilih gambar aplikasi")
+        raise RuntimeError("Tambahkan gambar aplikasi")
     modes = [bool(q.get("url")), bool(q.get("code", "").strip() or q.get("files"))]
     if sum(modes) != 1:
-        raise RuntimeError("Isi salah satu saja: URL atau HTML")
+        raise RuntimeError("Pilih satu sumber: URL atau HTML")
     version = q.get("version") or "1.0.0"
     if not re.fullmatch(r"[0-9A-Za-z._-]{1,30}", version):
         raise RuntimeError("Versi hanya boleh huruf, angka, titik, strip. Contoh: 2.1.0")
@@ -122,7 +122,7 @@ def build(q):
             if q.get("code", "").strip():
                 (src / "index.html").write_text(q["code"], encoding="utf-8")
             if not (src / "index.html").is_file():
-                raise RuntimeError("Tidak ada index.html")
+                raise RuntimeError("Berkas index.html tidak ditemukan")
             args.append(f"--html={src}")
         run(sys.executable, Path(__file__).with_name("generator.py"), *args)
 
@@ -133,15 +133,15 @@ def build(q):
         if q.get("splash"):
             jpg = base64.b64decode(q["splash"])
             if not jpg.startswith(b"\xff\xd8"):
-                raise RuntimeError("Foto splash screen tidak valid")
+                raise RuntimeError("Berkas foto splash tidak valid")
             if jpeg_size(jpg) != (1080, 1920):
-                raise RuntimeError("Foto splash wajib 1080 × 1920")
+                raise RuntimeError("Ukuran foto harus 1080 × 1920 piksel")
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.jpg").write_bytes(jpg)
         if q.get("splashHtml"):
             page = base64.b64decode(q["splashHtml"])
             if b"<" not in page or len(page) > 2 * 1048576:
-                raise RuntimeError("Splash HTML tidak valid, maksimal 2 MB")
+                raise RuntimeError("Berkas HTML tidak valid (maksimal 2 MB)")
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.html").write_bytes(page)
         step(1)

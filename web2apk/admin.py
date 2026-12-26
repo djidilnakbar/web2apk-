@@ -247,7 +247,7 @@ c.addEventListener('click',undo);
 u.addEventListener('click',e=>{if(u.type==='submit')return;e.preventDefault();
 if(token.readOnly){lock(false);set('Batal Perubahan','button','cancel')}
 else undo()})}
-const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
+const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1700);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
 if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent=b.dataset.ask||'Hapus?';
@@ -323,11 +323,11 @@ ICONS = {
 }
 TABS = {"home": ("Beranda", "home"), "users": ("Pengguna", "users"), "account": ("Info", "user")}
 VIEWS = (*TABS, "add")  # "add" adalah sub-tab di dalam Pengguna
-NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
-         "settings": "Pengaturan bot disimpan.", "time": "Masa aktif diperbarui",
-         "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri",
-         "set": "Waktu berhasil diatur",
-         "block": "ID berhasil diblokir", "unblock": "Blokir telah dibuka"}
+NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna berhasil dicabut",
+         "settings": "Pengaturan bot berhasil disimpan", "time": "Masa aktif berhasil diperbarui",
+         "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses berhasil diakhiri",
+         "set": "Sisa waktu berhasil diatur",
+         "block": "Pengguna berhasil diblokir", "unblock": "Blokir berhasil dibuka"}
 
 
 def icon(name):
@@ -540,13 +540,13 @@ class Admin(BaseHTTPRequestHandler):
                 amount = (seconds(quick, "hari") if quick is not None
                           else seconds(q.get("amount", ""), q.get("unit", "")))
                 if not amount:
-                    return self.reply(panel_view("Jumlah waktu harus lebih dari 0", tab="user", uid=uid), 400)
+                    return self.reply(panel_view("Masukkan jumlah waktu di atas 0", tab="user", uid=uid), 400)
                 if action == "set":
                     set_expiry(uid, time.time() + amount)
                 elif not less:
                     extend(uid, amount)
                 elif not reduce(uid, amount):
-                    return self.reply(panel_view("Tidak ada sisa waktu untuk dikurangi", tab="user", uid=uid), 400)
+                    return self.reply(panel_view("Tidak ada sisa waktu", tab="user", uid=uid), 400)
                 done = "set" if action == "set" else "minus" if less else "plus"
         self.reply(code=303, to=f"/?tab=user&uid={uid}&ok={done}")
 
@@ -566,11 +566,11 @@ class Admin(BaseHTTPRequestHandler):
             return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
-            return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
+            return self.reply(panel_view("ID hanya boleh berupa angka", tab="add"), 400)
         if self.path == "/time" and uid != owner():
             return self.change_time(uid, q)
         if uid == owner():
-            return self.reply(panel_view("ID ini sudah menjadi owner", tab="add"), 400)
+            return self.reply(panel_view("ID ini terdaftar sebagai Owner", tab="add"), 400)
         if self.path in ("/block", "/unblock"):
             with lock:
                 name = q.get("name", "") or users().get(uid, "")
@@ -586,7 +586,7 @@ class Admin(BaseHTTPRequestHandler):
                 unit = q.get("unit", "permanen")
                 extra = seconds(q.get("amount", ""), unit)
                 if unit != "permanen" and not extra:
-                    return self.reply(panel_view("Isi lama masa aktif", tab="add"), 400)
+                    return self.reply(panel_view("Masukkan masa aktif", tab="add"), 400)
                 # waktu disimpan dulu, agar akses tidak sempat terbuka tanpa batas
                 set_expiry(uid, None if unit == "permanen" else time.time() + extra)
                 data[uid] = q.get("name", "")[:40] or data.get(uid, "")
