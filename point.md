@@ -277,3 +277,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Pemilik selalu permanen. Pengguna lama tetap permanen sampai diatur. Data: ~/web2apk/expiry.json.
 - File: web2apk/admin.py, web2apk/telegram.py
 - Sudah diuji dengan Telegram tiruan. Belum: dicoba dengan bot asli di HP.
+
+## Poin 50: Kolom isian jadi putih saat tempel (26 Des 2026)
+- Masalah: saat menempel teks yang disalin / isian otomatis, kolom berlatar putih (screenshot panel Tambah pengguna).
+- Hasil: semua kolom isian di panel admin dan studio APK dipaksa tetap gelap; blok teks memakai warna emas transparan; daftar "Satuan" gelap.
+- Sekalian: kolom "Satuan" yang terpotong ("Ha...") sekarang selebar kolom "Masa aktif".
+- File: web2apk/admin.py, web2apk/ui/style.css
+- Belum: dicoba di HP.

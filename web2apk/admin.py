@@ -91,7 +91,7 @@ def save(data):
     tmp.replace(FILE)
 
 
-STYLE = """:root{--bg:#0b0e17;--card:#131723;--field:#0d1019;--line:#242a3a;--text:#f1f2f7;--mute:#8d93a8;
+STYLE = """:root{color-scheme:dark;--bg:#0b0e17;--card:#131723;--field:#0d1019;--line:#242a3a;--text:#f1f2f7;--mute:#8d93a8;
 --gold:#d8b56a;--grad:linear-gradient(110deg,#f1d996,#c49a47);--ok:#5fc98a;--bad:#f08a95}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -149,10 +149,13 @@ input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color
 .who small.tag{display:block;font-weight:600}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
 .chips button,.ghost{background:#1a2031;border:1px solid var(--line);color:var(--gold);padding:12px 4px;font-size:13px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit}
 .gap{margin-top:10px}.del.wide{width:100%;height:46px;margin-top:10px}
-.hint{font-size:12px;color:var(--mute);margin-bottom:12px}"""
+.hint{font-size:12px;color:var(--mute);margin-bottom:12px}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
+select option{background:#131723;color:#f1f2f7}
+::selection{background:#d8b56a59;color:#fff}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
@@ -204,7 +207,7 @@ def note(msg, kind="bad"):
 
 
 def field(label, ico, attrs, extra=""):
-    return f'<label>{label}<span class="field">{icon(ico)}<input {attrs}>{extra}</span></label>'
+    return f'<label>{label}<span class="field">{icon(ico)}<input autocomplete="off" {attrs}>{extra}</span></label>'
 
 
 def page(body):
