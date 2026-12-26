@@ -292,3 +292,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Pengguna permanen atau sudah habis tidak bisa dikurangi.
 - File: web2apk/admin.py
 - Belum: dicoba di HP.
+
+## Poin 52: Dialog Oke/Batal dan layar tidak loncat ke atas (26 Des 2026)
+- Permintaan: hapus "Yakin kurangi?"; Tambah dan Kurangi waktu memakai Oke/Batal; layar jangan tergulir ke atas setelah disimpan.
+- Hasil: semua tombol waktu (+/-, tambah, kurangi, permanen, akhiri akses) memakai dialog Oke/Batal; ada peringatan jika waktu akan habis.
+- Posisi layar tetap setelah disimpan.
+- File: web2apk/admin.py
+- Sudah diuji di browser Chromium. Belum: dicoba di HP.

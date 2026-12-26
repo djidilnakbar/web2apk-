@@ -163,8 +163,14 @@ select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px
 .gap{margin-top:10px}.del.wide{width:100%;height:46px;margin-top:10px}
 .hint{font-size:12px;color:var(--mute);margin-bottom:12px}
 .chips{margin:0 0 8px}.chips.minus{margin-bottom:16px}
-.chips.minus button,.chips .del{width:100%;height:auto;padding:12px 4px;background:rgba(240,138,149,.08);border:1px solid #4a2a36;color:var(--bad)}
-.chips .del.arm{background:var(--bad);color:#210a0e}
+.chips.minus button{padding:12px 4px;background:rgba(240,138,149,.08);border:1px solid #4a2a36;color:var(--bad)}
+.danger{background:none;border:1px solid #4a2a36;color:var(--bad)}.danger.wide{margin-top:10px}
+.ask{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(4,6,12,.72);backdrop-filter:blur(4px);animation:fade .18s ease-out}
+.box{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 20px 20px;text-align:center;box-shadow:0 24px 60px #000b;animation:pop .2s ease-out}
+.box h3{font-size:18px;margin-bottom:6px}.box p{color:var(--mute);font-size:14px;margin-bottom:20px}
+.box .two button{padding:13px}.box .no{background:#1a2031;border:1px solid var(--line);color:var(--text)}
+.box.risk .yes{background:var(--bad);color:#210a0e}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.94)}}
 .card form .ghost.gap{margin-top:0}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
@@ -188,7 +194,33 @@ const old=b.dataset.icon;setTimeout(()=>{b.classList.remove('arm');b.innerHTML=o
 document.querySelectorAll('.del').forEach(b=>b.dataset.icon=b.innerHTML);
 const s=document.getElementById('cari');if(s)s.addEventListener('input',()=>{let n=0;
 document.querySelectorAll('.user').forEach(r=>{r.hidden=!r.dataset.q.includes(s.value.toLowerCase());n+=!r.hidden});
-document.getElementById('nihil').hidden=n>0})"""
+document.getElementById('nihil').hidden=n>0})
+history.scrollRestoration='manual';
+const page=()=>document.querySelector('h1').textContent;
+try{const k=JSON.parse(sessionStorage.getItem('pos'));sessionStorage.removeItem('pos');
+if(k&&k.page===page())scrollTo({top:k.y,behavior:'instant'})}catch(e){}
+const keep=()=>{try{sessionStorage.setItem('pos',JSON.stringify({page:page(),y:scrollY}))}catch(e){}};
+const SIZE={menit:60,jam:3600,hari:86400,bulan:2592000};
+function question(f,b){
+if(f.elements.do&&f.elements.do.value==='end')return['Akhiri akses?','Pengguna tidak bisa memakai bot sampai diberi waktu lagi.',true];
+if(f.elements.do&&f.elements.do.value==='forever')return['Jadikan permanen?','Akses pengguna tidak akan dibatasi waktu.',false];
+const less=b.name==='less'||b.value==='sub',quick=b.name==='less'||b.name==='quick';
+const n=Number(quick?b.value:f.elements.amount.value),unit=quick?'hari':f.elements.unit.value;
+if(!n)return null;
+const over=less&&n*SIZE[unit]>=Number(f.dataset.left);
+return[less?'Kurangi waktu?':'Tambah waktu?',n+' '+unit+(less?' akan dikurangi.':' akan ditambahkan.')+(over?' Sisa waktu habis dan akses langsung berakhir.':''),less]}
+function ask(title,text,risk,ok){
+const d=document.createElement('div');d.className='ask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+d.innerHTML='<div class="box'+(risk?' risk':'')+'"><h3></h3><p></p><div class="two"><button type="button" class="no">Batal</button><button type="button" class="yes">Oke</button></div></div>';
+d.querySelector('h3').textContent=title;d.querySelector('p').textContent=text;
+const close=()=>{d.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
+d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no'))close();else if(e.target.closest('.yes')){close();ok()}});
+addEventListener('keydown',esc);document.body.append(d);d.querySelector('.no').focus({preventScroll:true})}
+let agreed=false;
+document.addEventListener('submit',e=>{const f=e.target,b=e.submitter;
+if(!agreed&&f.getAttribute('action')==='/time'){const q=question(f,b);
+if(q){e.preventDefault();document.activeElement.blur();ask(...q,()=>{agreed=true;f.requestSubmit(b||undefined);agreed=false});return}}
+keep()})"""
 
 ICONS = {
     "minus": '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
@@ -321,14 +353,12 @@ def time_card(uid):
     minus = ""
     if running:
         for v in (1, 7, 30, 90):
-            # pengurangan yang menghabiskan waktu perlu ketukan kedua
-            ask = ' class="del" data-ask="Habiskan?"' if v * 86400 >= left else ""
-            minus += f'<button name="less" value="{v}"{ask}>&minus;{v} hari</button>'
+            minus += f'<button name="less" value="{v}">&minus;{v} hari</button>'
         minus = f'<div class="chips minus">{minus}</div>'
-    take = ('<button class="del wide" name="do" value="sub" data-ask="Yakin kurangi?">'
+    take = ('<button class="danger wide" name="do" value="sub">'
             f'{icon("minus")}Kurangi waktu</button>') if running else ""
     stop = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="end">'
-            '<button class="del wide" data-ask="Yakin akhiri?">Akhiri akses sekarang</button></form>'
+            '<button class="danger wide">Akhiri akses sekarang</button></form>'
             if kind != "bad" else "")
     keep = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="forever">'
             '<button class="ghost gap">Jadikan permanen</button></form>' if until is not None else "")
@@ -336,8 +366,8 @@ def time_card(uid):
             f'<div class="info"><span>Status</span><b class="{kind}">{text}</b></div>'
             f'<div class="info"><span>Berakhir</span><b>{end}</b></div></section>'
             f'<section class="card"><h2>{icon("clock")}Atur waktu</h2><p class="hint">{hint}</p>'
-            f'<form method="post" action="/time">{hidden}<div class="chips">{plus}</div>{minus}</form>'
-            f'<form method="post" action="/time">{hidden}<div class="two">'
+            f'<form method="post" action="/time" data-left="{max(0, int(left))}">{hidden}<div class="chips">{plus}</div>{minus}</form>'
+            f'<form method="post" action="/time" data-left="{max(0, int(left))}">{hidden}<div class="two">'
             + field("Jumlah", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" placeholder="0" required')
             + unit_select() + f'</div><button name="do" value="add">{icon("add")}Tambah waktu</button>{take}</form></section>'
             + (f'<section class="card"><h2>{icon("shield")}Kontrol akses</h2>{keep}{stop}</section>' if keep or stop else ""))
