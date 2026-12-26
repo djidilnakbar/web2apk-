@@ -150,7 +150,7 @@ def upload(method, field, path, mime, fields, chat, filename=None):
     body += (f'--{mark}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename or path.name}"\r\n'
              f'Content-Type: {mime}\r\n\r\n').encode()
     body += path.read_bytes() + f"\r\n--{mark}--\r\n".encode()
-    api(method, body=body, ctype=f"multipart/form-data; boundary={mark}", timeout=300)
+    return api(method, body=body, ctype=f"multipart/form-data; boundary={mark}", timeout=300)
 
 
 BANNER = Path(__file__).resolve().parent / "assets" / "banner.jpg"
@@ -199,10 +199,10 @@ def welcome(chat):
     button = {"text": "Buka Studio APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}
     markup = {"inline_keyboard": [[button]]}
     if BANNER.is_file():
-        upload("sendPhoto", "photo", BANNER, "image/jpeg",
+        return upload("sendPhoto", "photo", BANNER, "image/jpeg",
                {"caption": WELCOME, "parse_mode": "HTML", "reply_markup": json.dumps(markup)}, chat)
-    else:  # tanpa gambar, bot tetap membalas
-        api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": markup})
+    # tanpa gambar, bot tetap membalas
+    return api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": markup})
 
 
 def apk_caption(path, info):
@@ -274,30 +274,44 @@ def menu(chat):
     api("setChatMenuButton", {"chat_id": chat, "menu_button": {"type": "default"}})
 
 
-def greet(chat):
+def delete(chat, message):
+    try:
+        api("deleteMessage", {"chat_id": chat, "message_id": message})
+    except Exception:
+        pass  # sudah terhapus, atau lebih dari 48 jam (batas Telegram)
+
+
+def keep_one(chat, sent, command=None):
+    """Sisakan satu balasan: hapus balasan lama dan pesan /start dari pengguna."""
+    path = admin.FILE.with_name("chat.json")  # disimpan agar tetap berlaku setelah bot dinyalakan ulang
+    key = f"{TOKEN.split(':')[0]}:{chat}"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    old = data.get(key)
+    if old:
+        delete(chat, old)
+    if command:
+        delete(chat, command)
+    data[key] = sent["message_id"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def greet(chat, command=None):
+    # kirim yang baru dulu, baru hapus yang lama
     if permitted(chat):
         menu(chat)
-        welcome(chat)
+        sent = welcome(chat)
     else:
         text = DENIED.format(chat)
         image = ASSETS / "denied.png"
         if image.is_file():
-            upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML"}, chat)
+            sent = upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML"}, chat)
         else:  # tanpa gambar, bot tetap membalas
-            api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML"})
-
-
-def profile():
-    """Nama perintah dan deskripsi yang tampil sebelum pengguna menekan Start."""
-    # tanpa daftar perintah di cakupan mana pun, tombol "Menu" tidak muncul
-    for scope in ("default", "all_private_chats"):
-        for lang in ("", "id", "en"):
-            api("deleteMyCommands", {"scope": {"type": scope}, "language_code": lang})
-    api("setChatMenuButton", {"menu_button": {"type": "default"}})
-    api("setMyShortDescription", {"short_description": "Studio pembuatan aplikasi Android dari website atau HTML."})
-    api("setMyDescription", {"description":
-        "Web ke APK\nUbah website atau berkas HTML menjadi aplikasi Android siap pasang.\n\n"
-        "Tekan Start untuk memulai."})
+            sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML"})
+    keep_one(chat, sent, command)
 
 
 class Settings:
@@ -367,7 +381,7 @@ def poll():
             if m.get("chat", {}).get("type") != "private" or not word or word[0].split("@")[0] != "/start":
                 continue
             try:
-                greet(str(m["from"]["id"]))
+                greet(str(m["from"]["id"]), m.get("message_id"))
             except Exception as e:
                 print("  Gagal membalas:", str(e).replace(TOKEN, "***"))
 

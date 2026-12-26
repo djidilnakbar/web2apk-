@@ -136,3 +136,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: APK selalu dikirim ke chat pembuatnya, berisi nama, ID paket, versi, ukuran, waktu, dan cara memasang.
 - Tombol "Menu" yang masih muncul: daftar perintah kini dihapus di semua cakupan.
 - File: web2apk/telegram.py
+
+## Poin 25: Satu pesan sambutan (26 Des 2026)
+- Permintaan: setiap /start hanya ada satu teks dari bot.
+- Hasil: sambutan lama dan pesan /start dihapus otomatis. File APK tidak dihapus.
+- Batas: pesan lebih dari 48 jam dan pesan sebelum pembaruan ini tidak terhapus otomatis (bersihkan riwayat chat sekali).
+- File: web2apk/telegram.py
