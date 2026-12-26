@@ -379,3 +379,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: kolom tampil 0 (samar), langsung diketik tanpa menghapus. Wajib diisi kecuali memilih Permanen.
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 66: Satuan detik (26 Des 2026)
+- Permintaan: tambahkan satuan detik.
+- Hasil: pilihan Satuan berisi Detik di Tambah pengguna dan Atur waktu. Bot bisa terlambat beberapa detik mencabut akses.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.

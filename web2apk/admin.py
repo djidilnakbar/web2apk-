@@ -18,7 +18,7 @@ def users():
         return {}
 
 
-UNITS = {"menit": 60, "jam": 3600, "hari": 86400, "bulan": 2592000}  # 1 bulan = 30 hari
+UNITS = {"detik": 1, "menit": 60, "jam": 3600, "hari": 86400, "bulan": 2592000}  # 1 bulan = 30 hari
 
 
 def expiry():
@@ -229,7 +229,7 @@ el.classList.toggle('warn',left<86400);el.classList.toggle('ok',left>=86400)});
 if(due&&!document.querySelector('.ask')&&!document.activeElement.matches('input,select')){due=false;keep();location.reload()}}
 tick();setInterval(tick,250);document.addEventListener('visibilitychange',tick);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-const SIZE={menit:60,jam:3600,hari:86400,bulan:2592000};
+const SIZE={detik:1,menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
 if(f.elements.unit&&f.elements.unit.value==='permanen')return['Jadikan permanen?','Akses pengguna tidak akan dibatasi waktu.',false];
 if(f.elements.do&&f.elements.do.value==='end')return['Akhiri akses?','Pengguna tidak bisa memakai bot sampai diberi waktu lagi.',true];
