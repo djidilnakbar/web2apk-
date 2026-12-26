@@ -136,7 +136,7 @@ button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(-
 .note.ok{color:var(--ok);background:#12231d;border-color:#24503a}.note.bad{color:var(--bad);background:#241419;border-color:#55303a}
 .empty{text-align:center;color:var(--mute);padding:22px 0;border-top:1px solid var(--line);font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#10141f;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:460px;margin:auto}
+nav div{display:grid;grid-template-columns:repeat(3,1fr);max-width:460px;margin:auto}
 nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:600}
 nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);background:#1a2031}
 .link{display:flex;align-items:center;justify-content:space-between;color:var(--gold);text-decoration:none;font-size:13px;font-weight:600;padding-top:14px;border-top:1px solid var(--line)}
@@ -172,7 +172,21 @@ select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px
 .card form .ghost.gap{margin-top:0}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
-::selection{background:#d8b56a59;color:#fff}"""
+::selection{background:#d8b56a59;color:#fff}
+select:focus{outline:0;border-color:var(--gold)}
+label.off .field{position:relative;border-color:#d8b56a66;background:linear-gradient(110deg,#d8b56a1f,#d8b56a0a);color:var(--gold)}
+label.off .field>svg:not(.inf):not(.lock),label.off input{visibility:hidden}
+.field .inf{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;stroke-width:1.7}
+label.off .field .inf{display:block}
+.field .lock{display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;opacity:.75}
+label.off .field>svg:first-child{display:none}label.off .field .lock{display:block}
+label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;background:var(--field);border:1px solid var(--line);border-radius:15px}
+.seg a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:11px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
+.seg a svg{width:18px;height:18px}
+.seg a[aria-current]{background:#1a2031;color:var(--gold);box-shadow:inset 0 0 0 1px #d8b56a4d}
+.seg b{min-width:22px;padding:0 7px;border-radius:99px;background:var(--line);color:var(--text);font-size:11px;line-height:20px;text-align:center}
+.seg a:focus-visible{outline:2px solid var(--text);outline-offset:1px}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
@@ -198,6 +212,12 @@ const page=()=>document.querySelector('h1').textContent;
 try{const k=JSON.parse(sessionStorage.getItem('pos'));sessionStorage.removeItem('pos');
 if(k&&k.page===page())scrollTo({top:k.y,behavior:'instant'})}catch(e){}
 const keep=()=>{try{sessionStorage.setItem('pos',JSON.stringify({page:page(),y:scrollY}))}catch(e){}};
+document.querySelectorAll('form[action="/add"] select').forEach(sel=>{
+const a=sel.form.elements.amount;let last=a.value;
+const sync=()=>{const off=sel.value==='permanen';
+if(off&&!a.disabled){last=a.value;a.value=''}else if(!off&&a.disabled)a.value=last;
+a.disabled=off;a.closest('label').classList.toggle('off',off)};
+sel.addEventListener('change',sync);addEventListener('pageshow',sync);sync()});
 const SIZE={menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
 if(f.elements.do&&f.elements.do.value==='end')return['Akhiri akses?','Pengguna tidak bisa memakai bot sampai diberi waktu lagi.',true];
@@ -234,8 +254,8 @@ ICONS = {
     "ok": '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.700 2.700L16 9.500"/>',
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
-TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
-        "users": ("Pengguna", "users"), "account": ("Info", "user")}
+TABS = {"home": ("Beranda", "home"), "users": ("Pengguna", "users"), "account": ("Info", "user")}
+VIEWS = (*TABS, "add")  # "add" adalah sub-tab di dalam Pengguna
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
          "settings": "Pengaturan bot disimpan.", "time": "Masa aktif diperbarui",
          "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri"}
@@ -313,8 +333,8 @@ def user_row(uid, name, removable=True):
 
 
 def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
-    came = came if came in TABS else "home"  # tab asal sebelum membuka pengaturan
-    tab = tab if tab in TABS or (tab == "user" and uid in users()) or (tab == "bot" and SETTINGS) else "home"
+    came = came if came in VIEWS else "home"  # tab asal sebelum membuka pengaturan
+    tab = tab if tab in VIEWS or (tab == "user" and uid in users()) or (tab == "bot" and SETTINGS) else "home"
     data = users()
     uid = uid if tab == "user" else ""
     empty = '<p class="empty">Belum ada pengguna</p>'
@@ -340,7 +360,9 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 + field("ID Telegram", "id", 'name="id" inputmode="numeric" pattern="[0-9]{5,15}" placeholder="Contoh: 123456789" required')
                 + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
                 + '<div class="two">'
-                + field("Masa aktif", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" value="30"')
+                + field("Masa aktif", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" value="30"',
+                        '<svg class="inf" viewBox="0 0 24 24" role="img" aria-label="Tanpa batas"><path d="M12 12c-2-2.7-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.3 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.3-5.5-4z"/></svg>'
+                        '<svg class="lock" viewBox="0 0 24 24" role="img" aria-label="Terkunci"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
                 + unit_select(permanent=True) + '</div>'
                 + f'<button>{icon("ok")}Beri akses</button></form>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
@@ -356,8 +378,14 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
+    section = "users" if tab in ("add", "user") else tab  # menu bawah yang disorot
+    if tab in ("users", "add"):
+        parts = (("users", "users", "Pengguna", f"<b>{len(data)}</b>"), ("add", "add", "Tambah", ""))
+        seg = "".join(f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "")
+                      + f'>{icon(ico)}{label}{count}</a>' for key, ico, label, count in parts)
+        body = f'<div class="seg" role="navigation" aria-label="Bagian pengguna">{seg}</div>' + body
     links = "".join(
-        f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab or (uid and key == "users") else "") + f'>{icon(ico)}{label}</a>'
+        f'<a href="/?tab={key}"' + (' aria-current="page"' if key == section else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
     # Di halaman pengaturan, ikon dan tombol X kembali ke tab asal
     back, hint, corner = f"/?tab=bot&from={tab}", "Pengaturan bot", '<span class="pill"><i></i>Aktif</span>'
@@ -366,7 +394,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Detail Pengguna" if uid else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[section][0] if section in TABS else "Detail Pengguna" if uid else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
         f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
@@ -439,7 +467,7 @@ class Admin(BaseHTTPRequestHandler):
             with lock:
                 error = SETTINGS.apply(q.get("token", ""), q.get("owner", ""))
             came = q.get("from", "")
-            came = came if came in TABS else "home"
+            came = came if came in VIEWS else "home"
             if error:
                 return self.reply(panel_view(error, tab="bot", came=came), 400)
             return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")

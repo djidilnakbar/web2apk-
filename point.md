@@ -306,3 +306,33 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - APK tetap terkirim ke chat pembuatnya. Berkas lama ~/web2apk/builds.json tidak dipakai lagi.
 - File: web2apk/admin.py, web2apk/telegram.py (menggantikan Poin 42-45)
 - Belum: dicoba di HP.
+
+## Poin 54: Tab Tambah dipindah ke tab Pengguna (26 Des 2026)
+- Permintaan: pindahkan tab Tambah ke tab Pengguna, dibagi 2 tab (Tambah dan Pengguna), sangat profesional.
+- Hasil: menu bawah jadi 3 (Beranda, Pengguna, Info). Tab Pengguna punya 2 sub-tab: Pengguna (dengan jumlah) dan Tambah. Setelah "Beri akses" langsung kembali ke daftar.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 55: Masa aktif saat memilih Permanen (26 Des 2026)
+- Permintaan: saat pilih Permanen, kolom Masa aktif otomatis jadi garis, sangat profesional.
+- Hasil: kolom menampilkan "—", bergaris putus-putus dan tidak bisa diisi. Pindah ke satuan lain, angka sebelumnya kembali. Bingkai putih pada Satuan diganti emas.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 56: Logo ∞ untuk Permanen (26 Des 2026)
+- Permintaan: taruh logo ∞, sangat profesional.
+- Hasil: saat Permanen, kolom Masa aktif menampilkan ∞ emas di tengah (menggantikan garis pada Poin 55).
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 57: Logo ∞ tidak bisa dihapus (26 Des 2026)
+- Permintaan: logo ∞ tidak bisa dihapus.
+- Hasil: logo berupa gambar (bukan isian), kolomnya terkunci dan tidak bisa diketik, diketuk, atau diblok. Hanya berganti jika Satuan diganti.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 58: Kolom ∞ terkunci dengan ikon gembok (26 Des 2026)
+- Permintaan: buat terkunci agar tidak bisa dipencet, sangat profesional.
+- Hasil: kolom ∞ tidak merespons ketukan dan diberi ikon gembok kecil di kanan. Gembok hilang saat Satuan diganti.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
