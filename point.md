@@ -494,3 +494,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: layar digambar ulang tanpa baris Info setelah 3 detik.
 - File: web2apk/admin.py
 - Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 85: Tombol Batal di samping Simpan (26 Des 2026)
+- Permintaan: tambahkan "batal perubahan" di samping "simpan perubahan"; ditekan langsung batal.
+- Hasil: saat ada perubahan tampil dua tombol sejajar. Batal mengembalikan isian semula dan mengunci kolom.
+- File: web2apk/admin.py
+- Diuji di Linux. Belum: dicoba di HP.

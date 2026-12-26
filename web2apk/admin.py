@@ -194,18 +194,25 @@ label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-
 .seg a svg{width:18px;height:18px}
 .seg a[aria-current]{background:#1a2031;color:var(--gold);box-shadow:inset 0 0 0 1px #d8b56a4d}
 .seg b{min-width:22px;padding:0 7px;border-radius:99px;background:var(--line);color:var(--text);font-size:11px;line-height:20px;text-align:center}
-.seg a:focus-visible{outline:2px solid var(--text);outline-offset:1px}"""
+.seg a:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+#batal{background:rgba(240,138,149,.1);border:1px solid rgba(240,138,149,.5)}
+.pair.acts button{font-size:13px;gap:5px;padding:12px 2px}.pair.acts button svg{width:16px;height:16px}
+.pair.acts:has(#batal:not([hidden])) svg{display:none}
+@media (max-width:359px){.pair.acts button{font-size:12px}}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
-const set=(text,type,look)=>{u.querySelector('span').textContent=text;u.type=type;u.className=look};
+const c=document.getElementById('batal');
+const set=(text,type,look)=>{u.querySelector('span').textContent=text;u.type=type;u.className=look;c.hidden=type!=='submit'};
 const lock=v=>inputs.forEach(i=>i.readOnly=v);
 const changed=()=>inputs.some(i=>i.value!==i.defaultValue&&!(i===token&&!i.value));
 token.addEventListener('focus',()=>{if(!token.readOnly&&token.value===token.defaultValue)token.select()});
-f.addEventListener('input',()=>changed()?set('Simpan Perubahan','submit','save'):set('Batalkan Perubahan','button','cancel'));
+f.addEventListener('input',()=>changed()?set('Simpan Perubahan','submit','save'):set('Batal Perubahan','button','cancel'));
+const undo=()=>{f.reset();lock(true);document.activeElement.blur();set('Edit Perubahan','button','')};
+c.addEventListener('click',undo);
 u.addEventListener('click',e=>{if(u.type==='submit')return;e.preventDefault();
-if(token.readOnly){lock(false);set('Batalkan Perubahan','button','cancel')}
-else{f.reset();lock(true);set('Edit Perubahan','button','')}})}
+if(token.readOnly){lock(false);set('Batal Perubahan','button','cancel')}
+else undo()})}
 const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
@@ -401,7 +408,8 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                         f'value="{html.escape(SETTINGS.owner())}"')
                 + '<p class="hint">ID ini otomatis menjadi owner.</p>'
                 + f'<input type="hidden" name="from" value="{came}">'
-                + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
+                + f'<div class="pair acts"><button type="button" id="batal" class="danger" hidden>{icon("bad")}<span>Batal Perubahan</span></button>'
+                + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></div></form>')
     else:
         info = [("Owner", boss or "Belum diatur"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
