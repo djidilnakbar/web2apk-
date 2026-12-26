@@ -291,6 +291,12 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
 
 
 class Admin(BaseHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # browser ditutup sebelum jawaban selesai dikirim, tidak berbahaya
+
     def log_message(self, *a):
         pass
 

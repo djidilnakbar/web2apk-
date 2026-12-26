@@ -391,36 +391,65 @@ def waiting(chat=None, message=None):
         return data
 
 
-def unlock():
-    """Akses sudah diberikan: ubah pesan penolakan menjadi sambutan tanpa /start."""
+def sent_messages():
+    """Balasan terakhir bot di tiap chat (dicatat oleh keep_one)."""
+    try:
+        return json.loads(admin.FILE.with_name("chat.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def swap(chat, message, allowed):
+    """Ubah pesan yang sudah ada menjadi sambutan atau penolakan."""
+    if allowed:
+        image, mime, caption, keyboard = BANNER, "image/jpeg", WELCOME, markup(chat)
+    else:
+        image, mime, caption = ASSETS / "denied.png", "image/png", DENIED.format(chat)
+        keyboard = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
+    media = {"type": "photo", "media": "attach://image", "caption": caption, "parse_mode": "HTML"}
+    upload("editMessageMedia", "image", image, mime,
+           {"message_id": message, "media": json.dumps(media), "reply_markup": json.dumps(keyboard)}, chat)
+
+
+def sync_access():
+    """Samakan pesan di chat dengan status akses terbaru, tanpa /start."""
     bot = TOKEN.split(":")[0]
-    for key, message in list(waiting().items()):
+    for key, message in list(sent_messages().items()):
         owner_bot, chat = key.split(":")
+        if owner_bot != bot:
+            continue
         with GREETING:
-            if owner_bot != bot or not permitted(chat) or waiting().get(key) != message:
+            if sent_messages().get(key) != message:  # sudah diganti oleh /start
                 continue
-            media = {"type": "photo", "media": "attach://banner", "caption": WELCOME, "parse_mode": "HTML"}
+            allowed = bool(permitted(chat))
+            locked = waiting().get(key) == message  # pesan sedang menampilkan penolakan
+            if allowed != locked:  # tampilan sudah sesuai
+                continue
             try:
-                upload("editMessageMedia", "banner", BANNER, "image/jpeg",
-                       {"message_id": message, "media": json.dumps(media),
-                        "reply_markup": json.dumps(markup(chat))}, chat)
-                waiting(chat)
+                swap(chat, message, allowed)
+                waiting(chat, None if allowed else message)
             except urllib.error.HTTPError as e:
-                if e.code == 400:  # pesan lama sudah dihapus: kirim sambutan baru
-                    greet(chat)
+                if e.code == 400:
+                    same = b"not modified" in e.read()
+                    if allowed and not same:  # pesan lama sudah dihapus: kirim sambutan baru
+                        greet(chat)
+                    else:  # sudah sesuai, atau pesan sudah dihapus: cukup dicatat
+                        waiting(chat, None if allowed else message)
                 elif e.code == 403:  # bot diblokir pengguna
-                    waiting(chat)
+                    waiting(chat, None if allowed else message)
+                else:
+                    print("  Koneksi Telegram:", str(e).replace(TOKEN, "***"))
             except Exception as e:  # jaringan putus, dicoba lagi
                 print("  Koneksi Telegram:", str(e).replace(TOKEN, "***"))
 
 
 def watch_access():
     while True:
-        time.sleep(3)
+        time.sleep(2)
         try:
-            unlock()
+            sync_access()
         except Exception as e:
-            print("  Gagal membuka akses:", str(e).replace(TOKEN, "***"))
+            print("  Gagal memperbarui akses:", str(e).replace(TOKEN, "***"))
 
 
 def profile():

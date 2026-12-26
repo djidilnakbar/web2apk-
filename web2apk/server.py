@@ -164,6 +164,12 @@ def build(q):
         return final.name
 
 class Handler(BaseHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # browser ditutup sebelum jawaban selesai dikirim, tidak berbahaya
+
     def send(self, code, ctype, body):
         self.send_response(code)
         self.send_header("Content-Type", ctype)

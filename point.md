@@ -251,3 +251,19 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Versi lama yang ditimpa (ID paket sama) tertulis "Berkas tidak tersedia".
 - Jika unduhan tidak jalan di browser Telegram, buka alamat panel di Chrome.
 - File: web2apk/admin.py
+
+## Poin 46: Perbedaan "Total APK" dan "Hari ini" (26 Des 2026)
+- Total APK: semua pembuatan yang masih tercatat di riwayat.
+- Hari ini: hanya yang dibuat pada tanggal hari ini; kembali 0 saat tanggal berganti.
+
+## Poin 47: Pesan "BrokenPipeError" di Termux (26 Des 2026)
+- Arti: browser/Mini App ditutup atau sambungan putus sebelum server selesai mengirim jawaban. Bot tetap jalan.
+- Hasil: pesan panjang itu kini diabaikan.
+- File: web2apk/server.py, web2apk/admin.py
+
+## Poin 48: Akses berubah otomatis dua arah (26 Des 2026)
+- Permintaan: saat akses dicabut atau diberikan, pesan di chat berubah sendiri tanpa /start, sangat profesional.
+- Hasil: akses dicabut = sambutan berubah menjadi "tidak memiliki akses" (beserta tombol Hubungi Admin). Akses diberikan = berubah kembali menjadi sambutan. Jeda beberapa detik.
+- Pesan yang diubah adalah balasan /start terakhir; tidak ada pesan baru.
+- File: web2apk/telegram.py
+- Sudah diuji di Telegram tiruan. Belum: dicoba dengan bot asli.
