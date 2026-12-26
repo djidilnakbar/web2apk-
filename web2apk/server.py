@@ -120,12 +120,12 @@ def build(q):
                 raise RuntimeError("Foto splash screen tidak valid")
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.jpg").write_bytes(jpg)
-        if q.get("splashVideo"):
-            mp4 = base64.b64decode(q["splashVideo"])
-            if mp4[4:8] != b"ftyp" or len(mp4) > 10 * 1048576:
-                raise RuntimeError("Video splash screen harus MP4, maksimal 10 MB")
+        if q.get("splashHtml"):
+            page = base64.b64decode(q["splashHtml"])
+            if b"<" not in page or len(page) > 2 * 1048576:
+                raise RuntimeError("Splash HTML tidak valid, maksimal 2 MB")
             (main / "assets").mkdir(exist_ok=True)
-            (main / "assets/w2a_splash.mp4").write_bytes(mp4)
+            (main / "assets/w2a_splash.html").write_bytes(page)
         step(1)
         res_zip = None
         if q.get("icon"):
@@ -167,9 +167,7 @@ def build(q):
             assets = main / "assets"
             for f in sorted(assets.rglob("*")):
                 if f.is_file():
-                    # video splash disimpan tanpa kompresi agar bisa diputar langsung
-                    z.write(f, "assets/" + f.relative_to(assets).as_posix(),
-                            zipfile.ZIP_STORED if f.name == "w2a_splash.mp4" else None)
+                    z.write(f, "assets/" + f.relative_to(assets).as_posix())
         if shutil.which("zipalign"):
             run("zipalign", "-f", "4", base, t / "aligned.apk")
             base = t / "aligned.apk"

@@ -601,3 +601,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: foto dan video tampil utuh tanpa terpotong. Sisi kosong foto memakai warna sudut foto; video berlatar hitam. Mengganti "bagian tepi terpotong" di Poin 95 dan 99.
 - File: web2apk/templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 103: Splash video diganti HTML (26 Des 2026)
+- Permintaan: hapus total splash video, ganti HTML, sangat profesional.
+- Hasil: splash bisa foto (2,5 detik) atau satu berkas .html maksimal 2 MB (3 detik), lalu memudar. Semua kode video dihapus. Menggantikan Poin 99-101 dan bagian video di Poin 102.
+- File: web2apk/ui/index.html, app.js, server.py, templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
