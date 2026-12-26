@@ -373,3 +373,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: dua tombol sejajar, Akhiri akses selebar kartu di bawahnya. Kartu Kontrol akses dihapus.
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 65: Masa aktif mulai dari 0 (26 Des 2026)
+- Permintaan: Masa aktif jangan otomatis 30, buat 0, sangat profesional.
+- Hasil: kolom tampil 0 (samar), langsung diketik tanpa menghapus. Wajib diisi kecuali memilih Permanen.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
