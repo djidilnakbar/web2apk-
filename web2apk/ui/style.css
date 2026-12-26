@@ -163,9 +163,10 @@ select option{background:#131723;color:#f1f2f7}
 .iconpick{margin:0 0 10px;padding:12px;background:#0b0e17;border:1px solid #242a3a;border-radius:14px}
 .iconpick:active,.iconpick:focus-within{border-color:var(--gold)}
 .iconpick .preview{width:56px;height:56px;border-radius:14px;flex:none}
-.iconpick .preview svg{width:24px;height:24px}.iconpick .preview img{object-fit:cover}.iconpick .preview #splashimg{object-fit:contain}.iconpick .preview.ishtml{border:1px solid var(--gold);background:#000}.iconpick .tx small{overflow-wrap:anywhere}
+.iconpick .preview svg{width:24px;height:24px}.iconpick .preview img{object-fit:cover}.iconpick .preview #splashimg{object-fit:contain}.iconpick .preview.ishtml{border:1px solid var(--gold);background:#000}.iconpick .tx small{overflow-wrap:anywhere;white-space:pre-line}label.iconpick .tx b{display:flex;align-items:center;justify-content:space-between;gap:8px}.iconpick .tx i{flex:none;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(216,180,106,.35);border-radius:99px;padding:1px 8px;line-height:16px}
 .iconpick .tx{flex:1;min-width:0}.iconpick .tx b,.iconpick .tx small{display:block}
 .iconpick .tx b{font-size:14px}.iconpick .tx small{font-size:12px;line-height:1.45;color:var(--mute);margin-top:2px}
 #nosplash{margin:-2px 0 10px auto}
 .orient{margin:16px 0 0}.orient legend{padding:0;margin-bottom:8px}
 .orient span{padding:11px 4px;gap:5px}.orient svg{width:22px;height:22px}
+.iconpick.invalid{border-color:#ff5d6c;box-shadow:0 0 0 3px #ff5d6c26}.iconpick.invalid .preview{border-color:#ff5d6c;color:#ff7b87}

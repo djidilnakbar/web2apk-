@@ -177,6 +177,7 @@ function problem(i){
     return fs.some(f=>f.name==="index.html")?null:["files","File index.html wajib disertakan"];
   }
   if(i===1){
+    if(!icon)return["icon","Pilih gambar aplikasi"];
     if(!$("name").value.trim())return["name","Nama aplikasi wajib diisi"];
     if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test($("id").value.trim()))return["id","ID paket tidak valid. Contoh: com.saya.app"];
     if(!/^[0-9A-Za-z._-]{1,30}$/.test($("ver").value.trim()))return["ver","Versi wajib diisi. Contoh: 1.0.0"];
@@ -189,7 +190,7 @@ function next(i){
   clearError();
   const p=problem(step);
   if(!p){go(i);return}
-  const el=$(p[0]),box=el.closest(".inbox,.editor,.drop")||el;
+  const el=$(p[0]),box=el.closest(".inbox,.editor,.drop,.iconpick")||el;
   box.classList.add("invalid");el.setAttribute("aria-invalid","true");
   err.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span>';
   err.lastChild.textContent=p[1];
@@ -208,20 +209,20 @@ function square(img,size,inner){
   if(inner){const o=(size-inner)/2;x.clearRect(o,o,inner,inner);x.drawImage(img,sx,sy,s,s,o,o,inner,inner)}
   return c.toDataURL("image/png");
 }
-const clearIcon=()=>{icon=null;$("icon").value="";$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display=""};
+const clearIcon=()=>{icon=null;$("icon").value="";$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display="";$("iconnote").textContent="PNG atau JPG\n512 × 512 piksel"};
 $("icon").onchange=()=>{
   const f=$("icon").files[0];if(!f)return;
   const img=new Image();
   img.onload=()=>{
     if(img.width!==512||img.height!==512){URL.revokeObjectURL(img.src);clearIcon();return say("Gambar wajib 512 × 512 (foto ini "+img.width+" × "+img.height+")",true)}
     const small=square(img,192);icon={small:small.split(",")[1],large:square(img,432,288).split(",")[1]};
-    $("iconimg").src=small;$("iconimg").hidden=false;$("iconph").style.display="none";URL.revokeObjectURL(img.src);
+    $("iconimg").src=small;$("iconimg").hidden=false;$("iconph").style.display="none";$("iconnote").textContent="Gambar siap digunakan\n512 × 512 piksel";URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
 const htmlMark=on=>$("splashimg").parentNode.classList.toggle("ishtml",on);
-const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto 1080 × 1920 atau HTML, 2,5 detik (opsional)";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
+const clearSplash=()=>{htmlMark(false);splash=null;splashHtml=null;$("splashnote").textContent="Foto 1080 × 1920 atau HTML\nDurasi 3,2 detik";$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
 $("nosplash").onclick=clearSplash;
 $("splash").onchange=()=>{
   const f=$("splash").files[0];if(!f)return;
@@ -231,7 +232,7 @@ $("splash").onchange=()=>{
     if(img.width!==1080||img.height!==1920){URL.revokeObjectURL(img.src);clearSplash();return say("Foto wajib 1080 × 1920 (foto ini "+img.width+" × "+img.height+")",true)}
     const c=document.createElement("canvas");c.width=1080;c.height=1920;
     const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto 1080 × 1920";
+    const url=c.toDataURL("image/jpeg",.92);splash=url.split(",")[1];splashHtml=null;htmlMark(false);$("splashnote").textContent="Foto siap digunakan\n1080 × 1920 · 3,2 detik";
     $("splashimg").src=url;$("splashimg").hidden=false;$("splashph").style.display="none";$("nosplash").hidden=false;URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
@@ -243,7 +244,7 @@ function pickHtml(f){
   const r=new FileReader();
   r.onload=()=>{splashHtml=r.result.split(",")[1]||null;splash=null;
     $("splashimg").src=HTML_MARK;$("splashimg").hidden=false;$("splashph").style.display="none";htmlMark(true);
-    $("splashnote").textContent="Splash HTML · 2,5 detik · "+f.name;$("nosplash").hidden=false};
+    $("splashnote").textContent="HTML siap · 3,2 detik\n"+f.name;$("nosplash").hidden=false};
   r.readAsDataURL(f);
 }
 $("make").onclick=async()=>{

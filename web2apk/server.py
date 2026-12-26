@@ -88,6 +88,8 @@ def build(q):
     job = str(q.get("job", ""))[:40]
     step = lambda n: PROGRESS.__setitem__(job, n)
     step(0)
+    if not q.get("icon"):
+        raise RuntimeError("Pilih gambar aplikasi")
     modes = [bool(q.get("url")), bool(q.get("code", "").strip() or q.get("files"))]
     if sum(modes) != 1:
         raise RuntimeError("Isi salah satu saja: URL atau HTML")

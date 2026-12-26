@@ -143,8 +143,8 @@ public class MainActivity extends Activity {
         } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
     }
 
-    // Splash layar penuh tampil tepat 2,5 detik, sudah termasuk efek memudar
-    static final int SPLASH_MS = 2500, FADE_MS = 300;
+    // Splash layar penuh tampil tepat 3,2 detik, sudah termasuk efek memudar
+    static final int SPLASH_MS = 3200, FADE_MS = 300;
     android.view.View splash, loadingBar;
     WebView intro; // splash HTML
     boolean started, splashReady, counting, pageDone;

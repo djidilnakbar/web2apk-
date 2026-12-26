@@ -636,3 +636,16 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: "Tegak" terpilih saat studio dibuka dan setelah tombol buat lagi. "Lanskap" dan "Otomatis" tetap bisa dipilih.
 - File: web2apk/ui/index.html, web2apk/ui/app.js, web2apk/server.py
 - Menggantikan bawaan "Otomatis" di Poin 96. Sudah diuji di Chromium. Belum: dicoba di HP.
+
+## Poin 108: Splash 3,2 detik dan teks kartu dirapikan (26 Des 2026)
+- Permintaan: splash foto dan HTML wajib 3,2 detik; teks Gambar aplikasi dan Splash screen sangat profesional dan rapi.
+- Hasil: foto dan HTML tampil 3,2 detik (termasuk memudar 0,3 detik). Teks kartu jadi dua baris dengan label "Opsional" di kanan judul; status berubah setelah berkas dipilih.
+- Menggantikan durasi 2,5 detik di Poin 104 dan 106. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java, web2apk/ui/index.html, app.js, style.css
+- Sudah diuji di Chromium (lebar 360). Belum: build APK dan dicoba di HP.
+
+## Poin 109: Gambar aplikasi harus diisi (26 Des 2026)
+- Permintaan: gambar aplikasi wajib diisi, tanpa teks "wajib diisi", sangat profesional.
+- Hasil: label "Opsional" pada Gambar aplikasi dihapus. Menekan Lanjutkan tanpa gambar menahan halaman, kartu berbingkai merah dan muncul notifikasi "Pilih gambar aplikasi". Server juga menolak pembuatan tanpa gambar.
+- File: web2apk/ui/index.html, app.js, style.css, server.py
+- Sudah diuji di Chromium. Belum: dicoba di HP.
