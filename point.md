@@ -354,3 +354,22 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: hitung mundur per detik di daftar pengguna dan detail pengguna. Saat habis langsung berubah "Waktu habis"; detail dan angka Beranda diperbarui otomatis.
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 62: Tombol cepat +/- hari dihapus (26 Des 2026)
+- Permintaan: hapus tombol +1/-1 (dan seterusnya), sangat profesional.
+- Hasil: bagian Atur waktu hanya berisi Jumlah, Satuan, Tambah waktu, dan Kurangi waktu.
+- File: web2apk/admin.py (mengganti sebagian Poin 49 dan 51)
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 63: Permanen dipindah ke Satuan (26 Des 2026)
+- Permintaan: pindahkan permanen ke pilihan Satuan, sangat profesional.
+- Hasil: Satuan di Atur waktu berisi Permanen. Saat dipilih: Jumlah menampilkan ∞, tombol jadi "Jadikan permanen" (dengan Oke/Batal), Kurangi waktu disembunyikan. Tombol permanen di Kontrol akses dihapus.
+- Pengguna yang sudah permanen tidak melihat pilihan Permanen.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 64: Susunan tombol Atur waktu (26 Des 2026)
+- Permintaan: Tambah dan Kurangi waktu bersebelahan, "Akhiri akses sekarang" di bawahnya, sangat profesional.
+- Hasil: dua tombol sejajar, Akhiri akses selebar kartu di bawahnya. Kartu Kontrol akses dihapus.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
