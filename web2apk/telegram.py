@@ -256,8 +256,8 @@ def tunnel(port):
 
 
 def menu(chat):
-    api("setChatMenuButton", {"chat_id": chat, "menu_button": {
-        "type": "web_app", "text": "Web ke APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}})
+    """Hapus tombol menu di samping kolom pesan. Studio hanya dibuka lewat tombol di pesan sambutan."""
+    api("setChatMenuButton", {"chat_id": chat, "menu_button": {"type": "default"}})
 
 
 def greet(chat):
@@ -275,7 +275,8 @@ def greet(chat):
 
 def profile():
     """Nama perintah dan deskripsi yang tampil sebelum pengguna menekan Start."""
-    api("setMyCommands", {"commands": [{"command": "start", "description": "Buka menu utama"}]})
+    api("deleteMyCommands")  # tanpa daftar perintah, tombol "Menu" tidak muncul
+    api("setChatMenuButton", {"menu_button": {"type": "default"}})
     api("setMyShortDescription", {"short_description": "Studio pembuatan aplikasi Android dari website atau HTML."})
     api("setMyDescription", {"description":
         "Web ke APK\nUbah website atau berkas HTML menjadi aplikasi Android siap pasang.\n\n"
@@ -320,10 +321,11 @@ def prepare():
         profile()
     except Exception as e:
         print("  Telegram belum siap (periksa token):", str(e).replace(TOKEN, "***"))
-    try:
-        menu(OWNER)  # memperbarui tombol menu tanpa mengirim pesan
-    except Exception:
-        pass
+    for chat in {OWNER, *admin.users()}:  # bersihkan tombol lama tanpa mengirim pesan
+        try:
+            menu(chat)
+        except Exception:
+            pass  # pengguna belum pernah membuka bot
     print("  Kirim /start ke bot Anda.")
 
 

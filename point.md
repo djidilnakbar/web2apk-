@@ -125,3 +125,8 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 
 ## Poin 22: Tombol batal dan teks isian (26 Des 2026)
 - Hasil: belum ada perubahan = "Batalkan Perubahan", ada perubahan = "Simpan Perubahan". Teks petunjuk token dihapus. Kolom kosong menampilkan "Masukkan token..." dan "Masukkan ID...".
+
+## Poin 23: Tombol menu "Web ke APK" dihapus (26 Des 2026)
+- Permintaan: studio hanya muncul di tombol "Buka Studio APK".
+- Hasil: tombol di samping kolom pesan dan daftar perintah dihapus saat `make tele`. /start tetap berfungsi.
+- File: web2apk/telegram.py
