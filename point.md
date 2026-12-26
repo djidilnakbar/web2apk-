@@ -284,3 +284,11 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Sekalian: kolom "Satuan" yang terpotong ("Ha...") sekarang selebar kolom "Masa aktif".
 - File: web2apk/admin.py, web2apk/ui/style.css
 - Belum: dicoba di HP.
+
+## Poin 51: Admin bisa mengurangi waktu (26 Des 2026)
+- Permintaan: waktu bisa ditambah dan dikurangi, sangat profesional.
+- Hasil: tombol -1/-7/-30/-90 hari dan "Kurangi waktu" (menit/jam/hari/bulan); halaman dibagi: Masa aktif, Atur waktu, Kontrol akses.
+- Pengurangan melebihi sisa = waktu habis saat itu juga; yang menghabiskan waktu perlu ketukan kedua.
+- Pengguna permanen atau sudah habis tidak bisa dikurangi.
+- File: web2apk/admin.py
+- Belum: dicoba di HP.

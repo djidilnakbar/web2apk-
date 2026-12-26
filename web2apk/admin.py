@@ -61,6 +61,15 @@ def extend(uid, extra):
     set_expiry(uid, max(expiry().get(uid) or 0, time.time()) + extra)
 
 
+def reduce(uid, less):
+    """Kurangi sisa waktu. False jika permanen atau sudah habis. Paling rendah: habis sekarang."""
+    until, now = expiry().get(uid), time.time()
+    if until is None or until <= now:
+        return False
+    set_expiry(uid, max(until - less, now))
+    return True
+
+
 def date(stamp):
     return time.strftime("%d-%m-%Y, %H:%M", time.localtime(stamp))
 
@@ -153,6 +162,10 @@ input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color
 select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit}
 .gap{margin-top:10px}.del.wide{width:100%;height:46px;margin-top:10px}
 .hint{font-size:12px;color:var(--mute);margin-bottom:12px}
+.chips{margin:0 0 8px}.chips.minus{margin-bottom:16px}
+.chips.minus button,.chips .del{width:100%;height:auto;padding:12px 4px;background:rgba(240,138,149,.08);border:1px solid #4a2a36;color:var(--bad)}
+.chips .del.arm{background:var(--bad);color:#210a0e}
+.card form .ghost.gap{margin-top:0}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}"""
@@ -178,6 +191,7 @@ document.querySelectorAll('.user').forEach(r=>{r.hidden=!r.dataset.q.includes(s.
 document.getElementById('nihil').hidden=n>0})"""
 
 ICONS = {
+    "minus": '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
     "home": '<path d="m3 11 9-7.5 9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
     "shield": '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -195,7 +209,8 @@ ICONS = {
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
         "users": ("Pengguna", "users"), "account": ("Info", "user")}
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
-         "settings": "Pengaturan bot disimpan.", "history": "Riwayat dihapus", "time": "Masa aktif diperbarui"}
+         "settings": "Pengaturan bot disimpan.", "history": "Riwayat dihapus", "time": "Masa aktif diperbarui",
+         "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri"}
 
 
 def icon(name):
@@ -297,9 +312,21 @@ def time_card(uid):
     kind, text = status(uid)
     end = "Tidak dibatasi" if until is None else date(until)
     hidden = f'<input type="hidden" name="id" value="{uid}">'
-    hint = ("Waktu ditambahkan ke sisa masa aktif." if until and until > time.time()
-            else "Waktu dihitung mulai sekarang.")
-    chips = "".join(f'<button name="quick" value="{v}">+{v} hari</button>' for v in (1, 7, 30, 90))
+    left = until - time.time() if until is not None else 0
+    running = left > 0  # hanya waktu yang masih berjalan yang bisa dikurangi
+    hint = ("Tambah atau kurangi dari sisa masa aktif." if running else
+            "Pengguna permanen. Menambah waktu akan memberi batas, dihitung mulai sekarang." if until is None else
+            "Waktu sudah habis. Waktu baru dihitung mulai sekarang.")
+    plus = "".join(f'<button name="quick" value="{v}">+{v} hari</button>' for v in (1, 7, 30, 90))
+    minus = ""
+    if running:
+        for v in (1, 7, 30, 90):
+            # pengurangan yang menghabiskan waktu perlu ketukan kedua
+            ask = ' class="del" data-ask="Habiskan?"' if v * 86400 >= left else ""
+            minus += f'<button name="less" value="{v}"{ask}>&minus;{v} hari</button>'
+        minus = f'<div class="chips minus">{minus}</div>'
+    take = ('<button class="del wide" name="do" value="sub" data-ask="Yakin kurangi?">'
+            f'{icon("minus")}Kurangi waktu</button>') if running else ""
     stop = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="end">'
             '<button class="del wide" data-ask="Yakin akhiri?">Akhiri akses sekarang</button></form>'
             if kind != "bad" else "")
@@ -307,12 +334,13 @@ def time_card(uid):
             '<button class="ghost gap">Jadikan permanen</button></form>' if until is not None else "")
     return (f'<section class="card"><h2>{icon("clock")}Masa aktif</h2>'
             f'<div class="info"><span>Status</span><b class="{kind}">{text}</b></div>'
-            f'<div class="info"><span>Berakhir</span><b>{end}</b></div>'
-            f'<form method="post" action="/time">{hidden}<div class="chips">{chips}</div></form>'
-            f'<p class="hint">{hint}</p>'
+            f'<div class="info"><span>Berakhir</span><b>{end}</b></div></section>'
+            f'<section class="card"><h2>{icon("clock")}Atur waktu</h2><p class="hint">{hint}</p>'
+            f'<form method="post" action="/time">{hidden}<div class="chips">{plus}</div>{minus}</form>'
             f'<form method="post" action="/time">{hidden}<div class="two">'
             + field("Jumlah", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" placeholder="0" required')
-            + unit_select() + f'</div><button>{icon("ok")}Tambah waktu</button></form>{keep}{stop}</section>')
+            + unit_select() + f'</div><button name="do" value="add">{icon("add")}Tambah waktu</button>{take}</form></section>'
+            + (f'<section class="card"><h2>{icon("shield")}Kontrol akses</h2>{keep}{stop}</section>' if keep or stop else ""))
 
 
 def user_row(uid, name, count, removable=True):
@@ -455,18 +483,25 @@ class Admin(BaseHTTPRequestHandler):
         with lock:
             if uid not in users():
                 return self.reply(panel_view("Pengguna tidak ditemukan", tab="users"), 404)
-            action = q.get("do", "")
+            action, done = q.get("do", ""), "time"
             if action == "forever":
                 set_expiry(uid, None)
             elif action == "end":
                 set_expiry(uid, time.time())
+                done = "end"
             else:
-                extra = (seconds(q["quick"], "hari") if "quick" in q
-                         else seconds(q.get("amount", ""), q.get("unit", "")))
-                if not extra:
+                less = action == "sub" or "less" in q
+                quick = q.get("less" if less else "quick")
+                amount = (seconds(quick, "hari") if quick is not None
+                          else seconds(q.get("amount", ""), q.get("unit", "")))
+                if not amount:
                     return self.reply(panel_view("Jumlah waktu harus lebih dari 0", tab="apk", uid=uid), 400)
-                extend(uid, extra)
-        self.reply(code=303, to=f"/?tab=apk&uid={uid}&ok=time")
+                if not less:
+                    extend(uid, amount)
+                elif not reduce(uid, amount):
+                    return self.reply(panel_view("Tidak ada sisa waktu untuk dikurangi", tab="apk", uid=uid), 400)
+                done = "minus" if less else "plus"
+        self.reply(code=303, to=f"/?tab=apk&uid={uid}&ok={done}")
 
     def do_POST(self):
         origin = self.headers.get("Origin")
