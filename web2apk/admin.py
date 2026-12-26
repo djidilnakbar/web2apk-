@@ -70,15 +70,21 @@ input::placeholder{color:#666d82}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
 .close{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);color:var(--mute);-webkit-tap-highlight-color:transparent}
 input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color:var(--line);color:var(--mute)}
+#ubah.ghost{background:none;border:1px solid var(--line);color:var(--mute)}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
 @keyframes toast{from{opacity:0;translate:0 -6px}}"""
 
-SCRIPT = """const u=document.getElementById('ubah');if(u)u.addEventListener('click',e=>{
-if(u.type==='submit')return;e.preventDefault();
-const f=document.getElementById('bot');f.querySelectorAll('input[readonly]').forEach(i=>i.readOnly=false);
-f.querySelector('.hint').hidden=false;u.type='submit';u.querySelector('span').textContent='Simpan perubahan';
-f.querySelector('[name=token]').onfocus=ev=>ev.target.select()});
+SCRIPT = """const u=document.getElementById('ubah');if(u){
+const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
+const set=(text,type,ghost)=>{u.querySelector('span').textContent=text;u.type=type;u.classList.toggle('ghost',ghost)};
+const lock=v=>inputs.forEach(i=>i.readOnly=v);
+const changed=()=>inputs.some(i=>i.value!==i.defaultValue&&!(i===token&&!i.value));
+token.addEventListener('focus',()=>{if(!token.readOnly&&token.value===token.defaultValue)token.select()});
+f.addEventListener('input',()=>changed()?set('Simpan Perubahan','submit',false):set('Batalkan Perubahan','button',true));
+u.addEventListener('click',e=>{if(u.type==='submit')return;e.preventDefault();
+if(token.readOnly){lock(false);set('Batalkan Perubahan','button',true)}
+else{f.reset();lock(true);set('Edit Perubahan','button',false)}})}
 const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
@@ -166,11 +172,10 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
                 + f'<button>{icon("ok")}Beri akses</button></form>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
         body = (f'<form class="card" id="bot" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
-                + field("Token bot", "id", 'name="token" autocomplete="off" autocapitalize="off" spellcheck="false" readonly '
+                + field("Token bot", "id", 'name="token" autocomplete="off" autocapitalize="off" spellcheck="false" readonly placeholder="Masukkan token..." '
                         f'value="{html.escape(SETTINGS.masked())}"')
-                + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required readonly '
+                + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required readonly placeholder="Masukkan ID..." '
                         f'value="{html.escape(SETTINGS.owner())}"')
-                + '<label class="hint" hidden>Biarkan token apa adanya jika tidak ingin menggantinya.</label>'
                 + f'<input type="hidden" name="from" value="{came}">'
                 + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
     else:

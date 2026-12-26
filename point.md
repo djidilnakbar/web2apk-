@@ -122,3 +122,6 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Permintaan: token terlihat jelas dengan huruf terakhir, hapus kata "Tersimpan", kolom tidak bisa diketik sebelum menekan Edit Perubahan.
 - Hasil: token tampil ••••••+4 karakter terakhir. Kolom terkunci; tombol Edit Perubahan membuka kunci lalu berubah jadi Simpan perubahan. Setelah disimpan terkunci lagi.
 - File: web2apk/admin.py, web2apk/telegram.py
+
+## Poin 22: Tombol batal dan teks isian (26 Des 2026)
+- Hasil: belum ada perubahan = "Batalkan Perubahan", ada perubahan = "Simpan Perubahan". Teks petunjuk token dihapus. Kolom kosong menampilkan "Masukkan token..." dan "Masukkan ID...".
