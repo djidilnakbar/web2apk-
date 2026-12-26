@@ -167,3 +167,13 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Permintaan: /start hanya menampilkan 1 sambutan, sangat profesional.
 - Hasil: sudah berlaku sejak Poin 27; diuji ulang di Telegram tiruan (5x /start menyisakan 1 pesan). Kode tidak diubah.
 - Jika masih dobel: cek `grep -c "def sweep" web2apk/telegram.py` (harus 1), lalu jalankan ulang `make tele`.
+
+## Poin 30: "Connection reset by peer" muncul lagi (26 Des 2026)
+- Penyebab: sambungan ke api.telegram.org diputus di jaringan (operator, WiFi, atau VPN). Bot mencoba lagi otomatis tiap 5 detik.
+- Cek: `curl -I https://api.telegram.org`, lalu ganti jaringan atau nyalakan/matikan VPN.
+
+## Poin 31: /start terbaru tidak dihapus (26 Des 2026)
+- Permintaan: /start yang diketik jangan hilang; saat ketik /start lagi, yang lama terhapus.
+- Hasil: tersisa 1 /start terbaru dan 1 sambutan. APK tetap tidak dihapus.
+- File: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.

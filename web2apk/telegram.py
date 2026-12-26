@@ -317,7 +317,7 @@ def delete(chat, message):
 
 
 def keep_one(chat, sent, command=None):
-    """Sisakan satu balasan: hapus balasan lama dan pesan /start dari pengguna."""
+    """Sisakan /start terbaru dan satu balasan; yang lama dihapus."""
     path = admin.FILE.with_name("chat.json")  # disimpan agar tetap berlaku setelah bot dinyalakan ulang
     key = f"{TOKEN.split(':')[0]}:{chat}"
     try:
@@ -328,7 +328,7 @@ def keep_one(chat, sent, command=None):
     if old:
         delete(chat, old)
     if command:  # termasuk pesan lama yang belum tercatat
-        sweep(chat, command, {sent["message_id"], *apk_ids(chat)})
+        sweep(chat, command, {sent["message_id"], command, *apk_ids(chat)})
     data[key] = sent["message_id"]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data), encoding="utf-8")
