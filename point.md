@@ -825,3 +825,16 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Pertanyaan: apakah bisa pakai foto polos warna apa saja agar latar tidak hitam.
 - Jawaban: bisa. Foto polos 1080 × 1920 (JPG/PNG); warna layar pembuka, latar, dan bilah mengikuti tepi foto. Perlu versi zip terbaru dan APK dibuat ulang.
 - Belum: dicoba di HP.
+
+## Poin 137: URL wajib huruf kecil (27 Des 2026)
+- Permintaan: huruf besar di kolom URL otomatis jadi huruf kecil.
+- Hasil: berlaku saat mengetik maupun menempel, untuk seluruh alamat.
+- Catatan: di sebagian situs, bagian setelah domain (/Halaman, ?id=AbC) membedakan huruf besar dan kecil, jadi tautan seperti itu bisa gagal dibuka.
+- File: web2apk/ui/app.js
+- Belum: dicoba di HP.
+
+## Poin 138: Pilihan splash screen bertingkat (27 Des 2026)
+- Permintaan: ketuk Splash screen muncul Foto dan HTML; HTML berisi File dan Kode; Kode untuk memasukkan kode HTML; sangat profesional.
+- Hasil: lembar pilihan dari bawah dengan tombol kembali dan tutup. Foto membuka galeri, File membuka berkas .html, Kode membuka kotak isian lalu "Gunakan kode" (maks. 2 MB).
+- File: web2apk/ui/app.js, web2apk/ui/style.css
+- Sudah diuji di Chromium (lebar 360). Belum: build APK dan dicoba di HP.
