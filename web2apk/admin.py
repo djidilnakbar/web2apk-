@@ -231,9 +231,6 @@ label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-
 .pair.acts:has(#batal:not([hidden])) svg{display:none}
 .unblock{background:rgba(95,201,138,.1);border:1px solid rgba(95,201,138,.5);color:var(--ok)}
 .mini button{width:auto;min-height:38px;padding:8px 16px;gap:7px;border-radius:10px;font-size:13px}.mini button svg{width:15px;height:15px}
-.box{max-width:290px;border-radius:18px;padding:18px 18px 12px;text-align:left}.box h3{font-size:16px}.box p{font-size:13px;margin-bottom:14px}
-.box .two{display:flex;justify-content:flex-end;gap:6px}.box .two button{width:auto;min-width:68px;padding:8px 14px;border:0;border-radius:9px;font-size:13px}
-.box .no{background:none;color:var(--mute)}
 .box.safe .yes{background:var(--ok);color:#06180e}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){

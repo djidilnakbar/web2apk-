@@ -229,7 +229,7 @@ Silakan hubungi Admin untuk memperpanjang akses.
 <b>Admin</b>
 @""" + ADMIN
 
-BLOCKED = """<b>AKUN ANDA DIBLOKIR</b>
+BLOCKED = """<b>ANDA TELAH DIBLOKIR</b>
 
 Akses Anda ke layanan ini telah ditutup. Silakan hubungi Admin.
 
@@ -256,10 +256,17 @@ def denied_text(chat):
     return (EXPIRED if ended(chat) else DENIED).format(chat)
 
 
+def denied_image(chat):
+    """Gambar penolakan sesuai keadaan: diblokir, masa habis, atau tanpa akses."""
+    if str(chat) != OWNER and admin.is_blocked(str(chat)):
+        return ASSETS / "blocked.png"
+    return ASSETS / ("expired.png" if ended(chat) else "denied.png")
+
+
 def denied_page(expired=False, blocked=False):
     page = _denied_page()
     if blocked:
-        page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Akun Anda<br>Diblokir")
+        page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Anda Telah<br>Diblokir")
                 .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
                          b"Akses Anda ke layanan ini telah ditutup. Hubungi Admin."))
     elif expired:
@@ -302,7 +309,9 @@ small{display:block;margin:12px 0 22px;font-size:13px;color:#959bae}small b{colo
 <script>document.getElementById("admin").addEventListener("click",function(e){
 var w=window.Telegram&&Telegram.WebApp;if(w&&w.initData){e.preventDefault();w.openTelegramLink(this.href)}})</script>
 <script>(function(){var sibuk=false;function cek(){if(sibuk)return;sibuk=true;
-fetch(location.href,{cache:"no-store"}).then(function(r){if(r.ok)location.reload();else sibuk=false})
+fetch(location.href,{cache:"no-store"}).then(function(r){if(r.ok)return location.reload();return r.text().then(function(t){
+var h=new DOMParser().parseFromString(t,"text/html").querySelector("h1");
+if(r.status===403&&h&&h.textContent!==document.querySelector("h1").textContent)location.reload();else sibuk=false})})
 .catch(function(){sibuk=false})}
 setInterval(cek,3000);document.addEventListener("visibilitychange",cek);addEventListener("focus",cek)})()</script></body></html>""".replace("__ADMIN__", ADMIN).encode()
 
@@ -471,7 +480,7 @@ def swap(chat, message, allowed):
     if allowed:
         image, mime, caption, keyboard = BANNER, "image/jpeg", welcome_text(chat), markup(chat)
     else:
-        image, mime, caption = ASSETS / "denied.png", "image/png", denied_text(chat)
+        image, mime, caption = denied_image(chat), "image/png", denied_text(chat)
         keyboard = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
     media = {"type": "photo", "media": "attach://image", "caption": caption, "parse_mode": "HTML"}
     upload("editMessageMedia", "image", image, mime,
@@ -540,7 +549,7 @@ def greet(chat, command=None):
     else:
         text = denied_text(chat)
         contact = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
-        image = ASSETS / "denied.png"
+        image = denied_image(chat)
         if image.is_file():
             sent = upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML", "reply_markup": json.dumps(contact)}, chat)
         else:  # tanpa gambar, bot tetap membalas

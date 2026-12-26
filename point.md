@@ -530,3 +530,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: dua tombol ringkas berikon. Buka blokir kini memakai dialog. Semua dialog Batal/Oke dibuat kecil, tombol di kanan bawah.
 - File: web2apk/admin.py (menggantikan tombol selebar kotak di Poin 89)
 - Belum: dicoba di HP.
+
+## Poin 91: Semua dialog ukuran besar (26 Des 2026)
+- Permintaan: semua dialog sebesar dialog "Blokir ID ini?" di tangkapan layar, sangat profesional.
+- Hasil: semua dialog Batal/Oke (blokir, buka blokir, atur waktu) kembali besar, di tengah, dua tombol sama lebar. Menggantikan dialog ringkas di Poin 90. Tombol Blokir/Buka blokir tetap kecil.
+- File: web2apk/admin.py
+- Belum: dicoba di HP.
+
+## Poin 92: Tampilan penolakan sesuai keadaan (26 Des 2026)
+- Permintaan: masa habis = "Masa aktif Anda telah berakhir"; ID dihapus = "Anda tidak memiliki akses"; diblokir = "Anda telah diblokir"; sangat profesional.
+- Hasil: gambar, teks bot, dan halaman studio berbeda untuk tiap keadaan (jam, gembok, tanda blokir merah).
+- File: web2apk/telegram.py, web2apk/assets/expired.*, blocked.*
+- Belum: dicoba dengan bot asli. Pesan lama mungkin perlu /start sekali.
