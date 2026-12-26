@@ -10,7 +10,6 @@ DIR="$(dirname "$0")"
 if [ -e "$DIR/.update-gagal" ]; then
   rm -f "$DIR/.update-gagal"
 elif [ -t 1 ]; then
-  sleep 3 # beri waktu membaca hasil pembaruan
   printf '\033[H\033[2J\033[3J'
 fi
 bash "$(dirname "$0")/menu.sh"

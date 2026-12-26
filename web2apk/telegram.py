@@ -34,11 +34,6 @@ def until_of(uid):
     return None if uid == OWNER else admin.expiry().get(uid)
 
 
-def shown_state(uid):
-    """Penanda isi sambutan; berubah berarti pesan perlu diperbarui."""
-    return "owner" if str(uid) == OWNER else until_of(uid)
-
-
 def valid(value):
     uid = value.split(".")[0]
     ok = secrets.compare_digest(value.encode(), ticket(uid).encode())
@@ -229,8 +224,6 @@ SHOWN = {}  # batas waktu yang sedang tampil di tiap pesan sambutan
 
 
 def welcome_text(chat):
-    if str(chat) == OWNER:
-        return f"{WELCOME}\n\n<b>Status:</b> Owner"
     until = until_of(chat)
     line = "Permanen" if until is None else f"Sampai {admin.date(until)}"
     return f"{WELCOME}\n\n<b>Masa aktif:</b> {line}"
@@ -470,7 +463,7 @@ def sync_access():
                 continue
             allowed = bool(permitted(chat))
             locked = waiting().get(key) == message  # pesan sedang menampilkan penolakan
-            until = shown_state(chat)
+            until = until_of(chat)
             renewed = allowed and not locked and SHOWN.setdefault(key, until) != until
             if allowed != locked and not renewed:  # tampilan sudah sesuai
                 continue
@@ -524,7 +517,7 @@ def greet(chat, command=None):
         else:  # tanpa gambar, bot tetap membalas
             sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML", "reply_markup": contact})
     keep_one(chat, sent, command)
-    SHOWN[f"{TOKEN.split(':')[0]}:{chat}"] = shown_state(chat)
+    SHOWN[f"{TOKEN.split(':')[0]}:{chat}"] = until_of(chat)
     waiting(chat, None if permitted(chat) else sent["message_id"])
 
 
@@ -554,30 +547,24 @@ class Settings:
         tmp.touch(mode=0o600)
         tmp.write_text("\n".join([f"BOT_TOKEN={token}", f"OWNER_ID={owner}", *lines]) + "\n")
         tmp.replace(ENV)
-        changed = "Owner diperbarui" if owner != OWNER else "Token diperbarui" if token != TOKEN else ""
         TOKEN, OWNER = token, owner
-        if changed:
-            admin.screen(OWNER, changed)
         return ""
 
 
 def prepare():
     """Disiapkan saat bot dinyalakan atau token diganti."""
-    problem = ""
     try:
         # pesan yang masuk saat bot mati dibuang, agar tidak ada balasan mendadak
         api("deleteWebhook", {"drop_pending_updates": True})
         profile()
     except Exception as e:
-        problem = str(e).replace(TOKEN, "***")
+        print("  Telegram belum siap (periksa token):", str(e).replace(TOKEN, "***"))
     for chat in {OWNER, *admin.users()}:  # bersihkan tombol lama tanpa mengirim pesan
         try:
             menu(chat)
         except Exception:
             pass  # pengguna belum pernah membuka bot
-    admin.screen(OWNER)
-    if problem:
-        print("  Telegram belum siap (periksa token):", problem)
+    print("  Kirim /start ke bot Anda.")
 
 
 def poll():
@@ -626,12 +613,13 @@ def main():
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     proc, LINK = tunnel(server.PORT)
+    print("\n  Web2Apk aktif di Telegram\n  Berhenti: CTRL + C")
     admin.SETTINGS = Settings()
     admin.start()
     try:
         poll()
     except KeyboardInterrupt:
-        print(f"\n\n  {admin.paint(chr(0x25a0) + ' Bot dihentikan', 210, True)}\n")
+        print("\n  Dihentikan\n")
     finally:
         proc.terminate()
 

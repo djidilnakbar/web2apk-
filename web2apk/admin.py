@@ -41,13 +41,7 @@ def set_expiry(uid, until):
     tmp.replace(FILE.with_name("expiry.json"))
 
 
-def owner():
-    return SETTINGS.owner() if SETTINGS else ""
-
-
 def expired(uid):
-    if uid and uid == owner():
-        return False  # owner selalu permanen
     try:
         until = expiry().get(uid)
     except (OSError, ValueError):
@@ -90,8 +84,6 @@ def remaining(left):
 
 def status(uid):
     """(kelas warna, teks ringkas)"""
-    if uid and uid == owner():
-        return "warn", "Owner"
     until = expiry().get(uid)
     if until is None:
         return "ok", "Permanen"
@@ -178,10 +170,9 @@ select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}
-.pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}.pair button{width:100%;min-width:0;height:50px;padding:12px 6px;gap:7px;font-size:14px;white-space:nowrap}
+.pair{display:flex;gap:10px}.pair button{flex:1;min-width:0;min-height:50px;padding:12px 6px;gap:7px;font-size:14px;white-space:nowrap}
 .pair button svg{width:18px;height:18px}.pair .danger{border:1px solid #4a2a36}
-.pair form{display:flex;min-width:0}
-@media (max-width:340px){.pair button{font-size:12px;gap:4px;padding:12px 2px}.pair button svg{width:14px;height:14px}}.pair .ghost{border:1px solid #d8b56a66}.pair.gap{margin-top:10px}
+.pair form{flex:1;display:flex}.pair .ghost{border:1px solid #d8b56a66}.pair.gap{margin-top:10px}
 select:focus{outline:0;border-color:var(--gold)}
 label.off .field{position:relative;border-color:#d8b56a66;background:linear-gradient(110deg,#d8b56a1f,#d8b56a0a);color:var(--gold)}
 label.off .field>svg:not(.inf),label.off input{visibility:hidden}
@@ -358,11 +349,8 @@ def user_row(uid, name, removable=True):
 
 def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     came = came if came in VIEWS else "home"  # tab asal sebelum membuka pengaturan
-    boss = owner()
-    everyone = users()
-    everyone.pop(boss, None)  # owner bukan pengguna: tidak didaftar dan tidak dihitung
-    tab = tab if tab in VIEWS or (tab == "user" and uid in everyone) or (tab == "bot" and SETTINGS) else "home"
-    data = everyone
+    tab = tab if tab in VIEWS or (tab == "user" and uid in users()) or (tab == "bot" and SETTINGS) else "home"
+    data = users()
     uid = uid if tab == "user" else ""
     empty = '<p class="empty">Belum ada pengguna</p>'
     if tab == "home":
@@ -399,11 +387,10 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                         f'value="{html.escape(SETTINGS.masked())}"')
                 + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required readonly placeholder="Masukkan ID..." '
                         f'value="{html.escape(SETTINGS.owner())}"')
-                + '<p class="hint">ID ini otomatis menjadi owner.</p>'
                 + f'<input type="hidden" name="from" value="{came}">'
                 + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
     else:
-        info = [("Owner", boss or "Belum diatur"), ("Alamat panel", f"localhost:{PORT}"),
+        info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
@@ -505,10 +492,8 @@ class Admin(BaseHTTPRequestHandler):
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
-        if self.path == "/time" and uid != owner():
+        if self.path == "/time":
             return self.change_time(uid, q)
-        if uid == owner():
-            return self.reply(panel_view("ID ini sudah menjadi owner", tab="add"), 400)
         with lock:
             data = users()
             if self.path == "/add":
@@ -538,54 +523,12 @@ def copy(text):
     return True
 
 
-# Tampilan terminal (Termux). Warna hanya dipakai jika keluaran berupa layar.
-GOLD, GREEN, CYAN, PINK, VIOLET, WHITE, GREY = 220, 84, 87, 212, 141, 255, 245
-
-
-def paint(text, color, bold=False):
-    if not sys.stdout.isatty():
-        return text
-    return f"\033[{'1;' if bold else ''}38;5;{color}m{text}\033[0m"
-
-
-def rule():
-    """Garis pemisah bergradasi emas, merah muda, ungu, dan biru."""
-    return "  " + "".join(paint("\u2501" * 6, c) for c in (220, 215, 212, 141, 111, 87))
-
-
-def row(mark, label, value, color):
-    print(f"  {paint(mark, color)} {paint(f'{label:<9}', GREY)}{paint(value, color, True)}")
-
-
-def banner(owner_id):
-    print(f"\n{rule()}\n  {paint(chr(0x25c6), GOLD)} {paint('W E B 2 A P K', GOLD, True)}"
-          f"\n  {paint('Panel Bot Telegram', GREY)}\n{rule()}\n")
-    row("\u25cf", "Status", "Aktif", GREEN)
-    row("\u2605", "Owner", owner_id, GOLD)
-
-
-COPIED = False  # tautan panel sudah tersalin ke papan klip
-
-
-def screen(owner_id, notice=""):
-    """Gambar ulang layar bot, agar selalu sesuai dengan pengaturan terbaru."""
-    if sys.stdout.isatty():
-        print("\033[H\033[2J\033[3J", end="")
-    banner(owner_id)
-    row("\u25c8", "Panel", f"http://localhost:{PORT}", CYAN)
-    if COPIED:
-        row("\u2713", "Tautan", "Tersalin otomatis", PINK)
-    row("\u27a4", "Langkah", "Kirim /start ke bot", VIOLET)
-    if notice:
-        print()
-        row("\u2714", "Info", notice, GREEN)
-    print(f"\n{rule()}\n  {paint('Tekan CTRL + C untuk berhenti', GREY)}", flush=True)
-
-
 def start():
-    global PORT, COPIED
+    global PORT
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Admin)
     PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://localhost:{PORT}"
-    COPIED = copy(url)
+    print(f"\n  Panel admin: {url}")
+    if copy(url):
+        print("  \033[32m\u2713 Tautan otomatis tersalin\033[0m")
