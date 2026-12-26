@@ -127,7 +127,7 @@ button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(-
 .user{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
 .ava{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#1a2031;color:var(--gold);font-weight:700;flex:none}
 .who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who small{color:var(--mute);font-size:12px}
+.who small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
 .del{width:40px;height:40px;padding:0;flex:none;background:none;border:1px solid #4a2a36;color:var(--bad)}
 .open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
 .go{color:var(--mute);font-size:22px}.user.solo{border:0;padding-top:0}
@@ -141,7 +141,7 @@ nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 
 nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);background:#1a2031}
 .link{display:flex;align-items:center;justify-content:space-between;color:var(--gold);text-decoration:none;font-size:13px;font-weight:600;padding-top:14px;border-top:1px solid var(--line)}
 .info{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
-.info span{color:var(--mute)}.info b{font-weight:600;text-align:right;word-break:break-all}
+.info span{color:var(--mute)}.info b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;word-break:break-all}
 input::placeholder{color:#666d82}
 [hidden]{display:none!important}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -217,6 +217,17 @@ const sync=()=>{const off=sel.value==='permanen';
 if(off&&!a.disabled){last=a.value;a.value=''}else if(!off&&a.disabled)a.value=last;
 a.disabled=off;a.closest('label').classList.toggle('off',off)};
 sel.addEventListener('change',sync);addEventListener('pageshow',sync);sync()});
+const clocks=[...document.querySelectorAll('b[data-until],small[data-until],i[data-until]')];
+const two=n=>String(n).padStart(2,'0');let due=false;
+function tick(){const now=Date.now()/1000;
+clocks.forEach(el=>{if(el.dataset.done)return;const left=Math.ceil(el.dataset.until-now);
+if(left<=0){el.dataset.done=1;el.textContent='Waktu habis';el.classList.remove('ok','warn');el.classList.add('bad');
+if(el.tagName!=='SMALL')due=true;return}
+const d=Math.floor(left/86400);el.textContent='Sisa '+(d?d+' hari ':'')+two(Math.floor(left%86400/3600))+':'+two(Math.floor(left%3600/60))+':'+two(left%60);
+el.classList.toggle('warn',left<86400);el.classList.toggle('ok',left>=86400)});
+if(due&&!document.querySelector('.ask')&&!document.activeElement.matches('input,select')){due=false;keep();location.reload()}}
+tick();setInterval(tick,250);document.addEventListener('visibilitychange',tick);
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const SIZE={menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
 if(f.elements.do&&f.elements.do.value==='end')return['Akhiri akses?','Pengguna tidak bisa memakai bot sampai diberi waktu lagi.',true];
@@ -224,7 +235,7 @@ if(f.elements.do&&f.elements.do.value==='forever')return['Jadikan permanen?','Ak
 const less=b.name==='less'||b.value==='sub',quick=b.name==='less'||b.name==='quick';
 const n=Number(quick?b.value:f.elements.amount.value),unit=quick?'hari':f.elements.unit.value;
 if(!n)return null;
-const over=less&&n*SIZE[unit]>=Number(f.dataset.left);
+const over=less&&n*SIZE[unit]>=(Number(f.dataset.until)-Date.now()/1000);
 return[less?'Kurangi waktu?':'Tambah waktu?',n+' '+unit+(less?' akan dikurangi.':' akan ditambahkan.')+(over?' Sisa waktu habis dan akses langsung berakhir.':''),less]}
 function ask(title,text,risk,ok){
 const d=document.createElement('div');d.className='ask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
@@ -309,14 +320,20 @@ def time_card(uid):
     keep = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="forever">'
             '<button class="ghost gap">Jadikan permanen</button></form>' if until is not None else "")
     return (f'<section class="card"><h2>{icon("clock")}Masa aktif</h2>'
-            f'<div class="info"><span>Status</span><b class="{kind}">{text}</b></div>'
+            f'<div class="info"><span>Status</span><b class="{kind}"{live(uid)}>{text}</b></div>'
             f'<div class="info"><span>Berakhir</span><b>{end}</b></div></section>'
             f'<section class="card"><h2>{icon("clock")}Atur waktu</h2><p class="hint">{hint}</p>'
-            f'<form method="post" action="/time" data-left="{max(0, int(left))}">{hidden}<div class="chips">{plus}</div>{minus}</form>'
-            f'<form method="post" action="/time" data-left="{max(0, int(left))}">{hidden}<div class="two">'
+            f'<form method="post" action="/time" data-until="{int(until or 0)}">{hidden}<div class="chips">{plus}</div>{minus}</form>'
+            f'<form method="post" action="/time" data-until="{int(until or 0)}">{hidden}<div class="two">'
             + field("Jumlah", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" placeholder="0" required')
             + unit_select() + f'</div><button name="do" value="add">{icon("add")}Tambah waktu</button>{take}</form></section>'
             + (f'<section class="card"><h2>{icon("shield")}Kontrol akses</h2>{keep}{stop}</section>' if keep or stop else ""))
+
+
+def live(uid):
+    """Atribut agar hitung mundur berjalan sendiri di halaman."""
+    until = expiry().get(uid)
+    return "" if until is None or until <= time.time() else f' data-until="{int(until)}"'
 
 
 def user_row(uid, name, removable=True):
@@ -327,7 +344,7 @@ def user_row(uid, name, removable=True):
               f'<button class="del" aria-label="Hapus akses">{icon("trash")}</button></form>') if removable else ""
     return (f'<div class="user" data-q="{key}"><a class="open" href="/?tab=user&uid={safe}"><div class="ava">{html.escape(label[0].upper())}</div>'
             f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe}</small>'
-            f'<small class="tag {status(uid)[0]}">{status(uid)[1]}</small></div>'
+            f'<small class="tag {status(uid)[0]}"{live(uid)}>{status(uid)[1]}</small></div>'
             f'<span class="go">&rsaquo;</span></a>{button}</div>')
 
 
@@ -343,6 +360,8 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 f'<div class="stat">{icon("clock")}<b>{sum(expired(u) for u in data)}</b><span>Waktu habis</span></div></div>'
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
+        ends = [t for u, t in expiry().items() if u in data and t > time.time()]
+        body += f'<i hidden data-until="{min(ends)}"></i>' if ends else ""
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'

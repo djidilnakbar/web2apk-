@@ -348,3 +348,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: kolom Permanen hanya menampilkan ∞ di tengah; tetap terkunci.
 - File: web2apk/admin.py (mengganti sebagian Poin 58)
 - Dari screenshot HP: tampilan sub-tab dan ∞ sudah berjalan di HP.
+
+## Poin 61: Waktu berjalan real-time di panel admin (26 Des 2026)
+- Permintaan: waktu di panel berjalan real-time; akses di bot sudah hilang tapi panel masih menampilkan sisa waktu.
+- Hasil: hitung mundur per detik di daftar pengguna dan detail pengguna. Saat habis langsung berubah "Waktu habis"; detail dan angka Beranda diperbarui otomatis.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
