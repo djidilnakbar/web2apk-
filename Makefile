@@ -1,15 +1,22 @@
-.PHONY: run web password config paket clear deps setup test install
-.DEFAULT_GOAL := run
+.PHONY: menu web tele update password config paket clear deps setup test
+.DEFAULT_GOAL := menu
 
 TOOLS := python aapt2 javac d8 apksigner keytool cloudflared
 
-# Versi web lokal
-run: clear deps
+# Hanya tampilkan pilihan, tidak menjalankan apa pun
+menu: clear
+	@printf '\n  Web ke APK - pilih salah satu:\n\n'
+	@printf '    make web     Buka di Chrome\n'
+	@printf '    make tele    Jalankan bot Telegram\n'
+	@printf '    make update  Perbarui aplikasi\n\n'
+
+# Versi web lokal, dibuka di Chrome
+web: clear deps
 	-@pkill -f "[p]ython -m web2apk"; sleep 1
 	@python -m web2apk
 
 # Bot Telegram dan panel admin
-web: clear deps config
+tele: clear deps config
 	-@pkill -f "[p]ython -m web2apk"; sleep 1
 	@python -m web2apk.telegram
 
@@ -60,7 +67,7 @@ deps:
 setup:
 	@bash setup.sh
 
-install: clear paket
+update: clear paket
 	@bash update.sh
 	@$(MAKE) --no-print-directory deps
 	@bash install.sh

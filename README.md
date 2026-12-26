@@ -29,7 +29,10 @@ Pasang [Termux dari F-Droid](https://f-droid.org/packages/com.termux/), lalu:
 pkg install -y git make
 git clone https://github.com/USERNAME/web2apk-termux.git
 cd web2apk-termux
+make
 ```
+
+`make` hanya menampilkan pilihan, belum menjalankan apa pun.
 
 Alat build dan Android platform diunduh otomatis saat pertama dijalankan.
 
@@ -37,9 +40,9 @@ Alat build dan Android platform diunduh otomatis saat pertama dijalankan.
 
 | Perintah | Fungsi |
 | --- | --- |
-| `make web` | Bot Telegram dan panel admin |
-| `make run` | Versi web lokal di browser |
-| `make install` | Perbarui aplikasi dan lengkapi alat build |
+| `make web` | Versi web lokal di Chrome |
+| `make tele` | Bot Telegram dan panel admin |
+| `make update` | Perbarui aplikasi dan lengkapi alat build |
 | `make password` | Ubah password admin, token, atau ID |
 | `make test` | Jalankan tes otomatis |
 
@@ -49,7 +52,7 @@ Hentikan dengan `CTRL + C`.
 
 1. Buat bot melalui [@BotFather](https://t.me/BotFather) dan salin tokennya.
 2. Siapkan ID Telegram Anda (angka).
-3. Jalankan `make web`, lalu isi token dan ID saat diminta.
+3. Jalankan `make tele`, lalu isi token dan ID saat diminta.
 4. Kirim `/start` ke bot Anda.
 
 Alamat publik dibuat otomatis melalui Cloudflare Tunnel dan berganti setiap bot dijalankan.
@@ -64,7 +67,7 @@ OWNER_ID=id_telegram_anda
 ADMIN_PASSWORD=password_panel_admin
 ```
 
-Jika `ADMIN_PASSWORD` kosong, `make web` membuatkan password acak.
+Jika `ADMIN_PASSWORD` kosong, `make tele` membuatkan password acak.
 
 ## Panel admin
 
@@ -74,7 +77,7 @@ Buka `http://localhost:8090` di HP yang menjalankan bot.
 
 ## Pembaruan
 
-`make install` mengambil pembaruan dari GitHub (folder hasil `git clone`). Berkas `web2apk-lengkap.zip` di folder Download juga dipasang otomatis, dengan cadangan.
+`make update` mengambil pembaruan dari GitHub (folder hasil `git clone`). Berkas `web2apk-lengkap.zip` di folder Download juga dipasang otomatis, dengan cadangan.
 
 ## Struktur
 

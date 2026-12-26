@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Langkah akhir "make install".
+# Langkah akhir "make update".
 # Hapus perintah "web2apk" dari versi sebelumnya, hanya jika dibuat oleh proyek ini.
 CMD="${PREFIX:-$HOME/.local}/bin/web2apk"
 if grep -q "dibuat oleh web2apk install" "$CMD" 2>/dev/null; then
   rm -f "$CMD"
 fi
-printf '\n  ✓ Selesai. Telegram: make web  |  Web lokal: make run\n\n'
+printf '\n  ✓ Selesai. Web: make web  |  Telegram: make tele\n\n'
