@@ -143,8 +143,10 @@ public class MainActivity extends Activity {
         } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
     }
 
-    // Splash layar penuh tampil 3 detik, sudah termasuk efek memudar
-    static final int SPLASH_MS = 3000, FADE_MS = 300;
+    // Splash layar penuh tampil 2-3 detik (sesuai kesiapan website), sudah termasuk efek memudar
+    static final int SPLASH_MIN_MS = 2000, SPLASH_MAX_MS = 3000, FADE_MS = 300;
+    long splashStart;
+    boolean fading;
     android.view.View splash, loadingBar;
     WebView intro; // splash HTML
     boolean started, splashReady, counting, pageDone;
@@ -229,7 +231,11 @@ public class MainActivity extends Activity {
         counting = true;
         splash.postDelayed(new Runnable() {
             public void run() { fadeSplash(); }
-        }, SPLASH_MS - FADE_MS);
+        }, SPLASH_MAX_MS - FADE_MS); // batas paling lama
+        splashStart = android.os.SystemClock.uptimeMillis();
+        splash.postDelayed(new Runnable() {
+            public void run() { if (pageDone) fadeSplash(); }
+        }, SPLASH_MIN_MS - FADE_MS); // website sudah siap: langsung masuk
     }
 
     @Override public void onWindowFocusChanged(boolean focus) {
@@ -238,12 +244,13 @@ public class MainActivity extends Activity {
     }
 
     void fadeSplash() {
-        if (splash == null) return;
+        if (splash == null || fading) return;
+        fading = true;
         final android.view.View view = splash;
         if (!pageDone) showLoading(); // website lambat: garis pemuatan tipis, bukan layar kosong
         view.animate().alpha(0f).setDuration(FADE_MS)
             .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        // Dilepas lewat pewaktu sendiri: durasi tetap 3 detik walau animasi perangkat dimatikan
+        // Dilepas lewat pewaktu sendiri: durasi tetap terjaga walau animasi perangkat dimatikan
         view.postDelayed(new Runnable() {
             public void run() {
                 ((android.view.ViewGroup) view.getParent()).removeView(view);
@@ -267,6 +274,7 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         pageDone = true;
+        if (counting && android.os.SystemClock.uptimeMillis() - splashStart >= SPLASH_MIN_MS - FADE_MS) fadeSplash();
         if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
     }
 

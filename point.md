@@ -792,3 +792,19 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan durasi 5 detik di Poin 129 dan 130. APK lama harus dibuat ulang.
 - File: MainActivity.java, telegram.py, ui/app.js, ui/index.html
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 132: Splash screen 1-3 detik (26 Des 2026)
+- Permintaan: splash screen wajib 1-3 detik, sangat profesional.
+- Hasil: splash mengikuti kesiapan website: minimal 1 detik, maksimal 3 detik, memudar 0,3 detik. Berlaku untuk foto dan HTML. Jika website belum siap di detik ke-3, muncul garis pemuatan tipis.
+- Catatan: animasi splash HTML bisa terpotong jika website cepat siap.
+- Loading di Termux tetap minimal 3 detik.
+- Menggantikan durasi tetap 3 detik di Poin 131. APK lama harus dibuat ulang.
+- File: MainActivity.java, ui/app.js, ui/index.html
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 133: Splash screen 2-3 detik (26 Des 2026)
+- Permintaan: wajib 2-3 detik.
+- Hasil: splash minimal 2 detik, maksimal 3 detik, sesuai kesiapan website; memudar tetap 0,3 detik. Animasi splash HTML sebaiknya selesai dalam 1,7 detik.
+- Menggantikan 1-3 detik di Poin 132. Loading Termux tetap minimal 3 detik. APK lama harus dibuat ulang.
+- File: MainActivity.java, ui/app.js, ui/index.html
+- Belum: APK dibuat dan dicoba di HP.
