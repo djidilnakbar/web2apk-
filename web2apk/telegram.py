@@ -554,25 +554,30 @@ class Settings:
         tmp.touch(mode=0o600)
         tmp.write_text("\n".join([f"BOT_TOKEN={token}", f"OWNER_ID={owner}", *lines]) + "\n")
         tmp.replace(ENV)
+        changed = "Owner diperbarui" if owner != OWNER else "Token diperbarui" if token != TOKEN else ""
         TOKEN, OWNER = token, owner
+        if changed:
+            admin.screen(OWNER, changed)
         return ""
 
 
 def prepare():
     """Disiapkan saat bot dinyalakan atau token diganti."""
+    problem = ""
     try:
         # pesan yang masuk saat bot mati dibuang, agar tidak ada balasan mendadak
         api("deleteWebhook", {"drop_pending_updates": True})
         profile()
     except Exception as e:
-        print("  Telegram belum siap (periksa token):", str(e).replace(TOKEN, "***"))
+        problem = str(e).replace(TOKEN, "***")
     for chat in {OWNER, *admin.users()}:  # bersihkan tombol lama tanpa mengirim pesan
         try:
             menu(chat)
         except Exception:
             pass  # pengguna belum pernah membuka bot
-    admin.row("\u27a4", "Langkah", "Kirim /start ke bot", admin.VIOLET)
-    print(f"\n{admin.rule()}\n  {admin.paint('Tekan CTRL + C untuk berhenti', admin.GREY)}")
+    admin.screen(OWNER)
+    if problem:
+        print("  Telegram belum siap (periksa token):", problem)
 
 
 def poll():
@@ -622,7 +627,6 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     proc, LINK = tunnel(server.PORT)
     admin.SETTINGS = Settings()
-    admin.banner(OWNER)
     admin.start()
     try:
         poll()

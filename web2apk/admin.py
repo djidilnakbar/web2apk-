@@ -554,7 +554,7 @@ def rule():
 
 
 def row(mark, label, value, color):
-    print(f"  {paint(mark, color)} {paint(f'{label:<8}', GREY)}{paint(value, color, True)}")
+    print(f"  {paint(mark, color)} {paint(f'{label:<9}', GREY)}{paint(value, color, True)}")
 
 
 def banner(owner_id):
@@ -564,12 +564,28 @@ def banner(owner_id):
     row("\u2605", "Owner", owner_id, GOLD)
 
 
+COPIED = False  # tautan panel sudah tersalin ke papan klip
+
+
+def screen(owner_id, notice=""):
+    """Gambar ulang layar bot, agar selalu sesuai dengan pengaturan terbaru."""
+    if sys.stdout.isatty():
+        print("\033[H\033[2J\033[3J", end="")
+    banner(owner_id)
+    row("\u25c8", "Panel", f"http://localhost:{PORT}", CYAN)
+    if COPIED:
+        row("\u2713", "Tautan", "Tersalin otomatis", PINK)
+    row("\u27a4", "Langkah", "Kirim /start ke bot", VIOLET)
+    if notice:
+        print()
+        row("\u2714", "Info", notice, GREEN)
+    print(f"\n{rule()}\n  {paint('Tekan CTRL + C untuk berhenti', GREY)}", flush=True)
+
+
 def start():
-    global PORT
+    global PORT, COPIED
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Admin)
     PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://localhost:{PORT}"
-    row("\u25c8", "Panel", url, CYAN)
-    if copy(url):
-        row("\u2713", "Tautan", "Tersalin otomatis", PINK)
+    COPIED = copy(url)

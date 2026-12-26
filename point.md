@@ -482,3 +482,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: susunan singkatan, perintah, titik dua, keterangan. Tele tetap mt, karena mk sudah dipakai untuk menu (Poin 77); "mk" dianggap salah ketik.
 - File: menu.sh
 - Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 83: ID owner di Termux ikut berganti (26 Des 2026)
+- Permintaan: ID owner yang diganti di pengaturan bot otomatis berganti juga di Termux.
+- Hasil: setelah disimpan, layar Termux digambar ulang dengan ID baru dan baris Info "Owner diperbarui".
+- File: web2apk/admin.py, web2apk/telegram.py
+- Diuji di Linux (Telegram tiruan). Belum: dicoba di Termux.
