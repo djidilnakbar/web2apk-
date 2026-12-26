@@ -155,9 +155,10 @@ public class MainActivity extends Activity {
         try (java.io.InputStream in = getAssets().open("w2a_splash.jpg")) {
             android.widget.ImageView image = new android.widget.ImageView(this);
             splash = image;
-            image.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
-            image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            splash.setBackgroundColor(0xff000000);
+            android.graphics.Bitmap photo = android.graphics.BitmapFactory.decodeStream(in);
+            image.setImageBitmap(photo);
+            image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            splash.setBackgroundColor(photo.getPixel(0, 0) | 0xff000000); // sisi kosong senada foto
             splash.setClickable(true);
             addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
         } catch (IOException e) { splash = null; }
@@ -205,12 +206,12 @@ public class MainActivity extends Activity {
         } catch (Exception e) { fadeSplash(); }
     }
 
-    // Isi layar penuh tanpa gepeng
-    void crop(android.view.TextureView screen) {
+    // Tampil utuh: tidak diperbesar dan tidak gepeng
+    void crop(android.view.TextureView screen) { // pas di tengah layar
         if (player == null) return;
         float w = screen.getWidth(), h = screen.getHeight(), vw = player.getVideoWidth(), vh = player.getVideoHeight();
         if (w == 0 || h == 0 || vw == 0 || vh == 0) return;
-        float scale = Math.max(w / vw, h / vh);
+        float scale = Math.min(w / vw, h / vh);
         android.graphics.Matrix matrix = new android.graphics.Matrix();
         matrix.setScale(vw * scale / w, vh * scale / h, w / 2, h / 2);
         screen.setTransform(matrix);

@@ -595,3 +595,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: foto tampil 2,5 detik; video diputar paling lama 3 detik, video lebih panjang dipotong otomatis (tidak ditolak). Jika website belum siap, gambar ditahan sebentar. Menggantikan batas 5 detik di Poin 100.
 - File: web2apk/ui/app.js, templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 102: Splash tidak diperbesar (26 Des 2026)
+- Permintaan: splash seperti nge-zoom, harus pas.
+- Hasil: foto dan video tampil utuh tanpa terpotong. Sisi kosong foto memakai warna sudut foto; video berlatar hitam. Mengganti "bagian tepi terpotong" di Poin 95 dan 99.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
