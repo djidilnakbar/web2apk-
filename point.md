@@ -162,3 +162,8 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: kartu memenuhi layar, ikon SVG dan judul lebih besar, "WEB KE APK" di bagian bawah. Gambar di chat bot tidak diubah.
 - File: web2apk/telegram.py
 - Belum: dicoba di Telegram HP.
+
+## Poin 29: /start hanya satu sambutan (26 Des 2026)
+- Permintaan: /start hanya menampilkan 1 sambutan, sangat profesional.
+- Hasil: sudah berlaku sejak Poin 27; diuji ulang di Telegram tiruan (5x /start menyisakan 1 pesan). Kode tidak diubah.
+- Jika masih dobel: cek `grep -c "def sweep" web2apk/telegram.py` (harus 1), lalu jalankan ulang `make tele`.
