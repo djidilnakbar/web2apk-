@@ -110,3 +110,6 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Permintaan: pengaturan bot muncul saat ikon di kiri atas diketuk.
 - Hasil: ketuk ikon membuka pengaturan bot. Tab bawah "Pengaturan" jadi "Info", berisi informasi panel saja.
 - Catatan: hanya tersembunyi, bukan dikunci.
+
+## Poin 19: Tombol tutup pengaturan bot (26 Des 2026)
+- Hasil: di halaman pengaturan bot, ikon kiri atas dan tombol X (kanan atas) kembali ke Beranda.

@@ -68,6 +68,7 @@ nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);backgroun
 input::placeholder{color:#666d82}
 [hidden]{display:none!important}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
+.close{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);color:var(--mute);-webkit-tap-highlight-color:transparent}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
 @keyframes toast{from{opacity:0;translate:0 -6px}}"""
@@ -172,9 +173,15 @@ def panel_view(msg="", kind="bad", tab="home"):
     links = "".join(
         f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
+    # Di halaman pengaturan, ikon dan tombol X kembali ke Beranda
+    back, hint, corner = "/?tab=bot", "Pengaturan bot", '<span class="pill"><i></i>Aktif</span>'
+    if tab == "bot":
+        back, hint = "/", "Kembali ke Beranda"
+        corner = ('<a class="close" href="/" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
+                  '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="/?tab=bot" aria-label="Pengaturan bot">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web ke APK</p></div>'
-        '<span class="pill"><i></i>Aktif</span></header><div class="bar"></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web ke APK</p></div>'
+        f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
 
