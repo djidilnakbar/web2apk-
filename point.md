@@ -512,3 +512,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: berkas data ditampilkan singkat (~/web2apk/users.json), label tidak turun baris.
 - File: web2apk/admin.py
 - Diuji di Linux. Belum: dicoba di HP.
+
+## Poin 88: Blokir ID Telegram (26 Des 2026)
+- Permintaan: bisa blokir ID Telegram, sangat profesional.
+- Hasil: tab Pengguna > Blokir (blokir, daftar, buka blokir) dan tombol di Detail Pengguna. ID diblokir tidak bisa memakai bot, studio, dan unduhan; pesan bot berubah menjadi "diblokir". Owner tidak bisa diblokir. Data: ~/web2apk/blocked.json.
+- File: web2apk/admin.py, web2apk/telegram.py
+- Diuji dengan Telegram tiruan dan Chromium. Belum: bot asli di HP.

@@ -17,7 +17,9 @@ LAST = {}                   # APK terakhir tiap pengguna
 
 
 def permitted(uid):
-    return uid == OWNER or (uid in admin.users() and not admin.expired(uid))
+    if uid == OWNER:
+        return True
+    return not admin.is_blocked(uid) and uid in admin.users() and not admin.expired(uid)
 
 
 def ticket(uid):
@@ -27,7 +29,7 @@ def ticket(uid):
 
 def ended(uid):
     """Terdaftar, tetapi masa aktifnya sudah habis."""
-    return uid != OWNER and uid in admin.users() and admin.expired(uid)
+    return uid != OWNER and not admin.is_blocked(uid) and uid in admin.users() and admin.expired(uid)
 
 
 def until_of(uid):
@@ -36,7 +38,9 @@ def until_of(uid):
 
 def shown_state(uid):
     """Penanda isi sambutan; berubah berarti pesan perlu diperbarui."""
-    return "owner" if str(uid) == OWNER else until_of(uid)
+    if str(uid) == OWNER:
+        return "owner"
+    return "blocked" if admin.is_blocked(str(uid)) else until_of(uid)
 
 
 def valid(value):
@@ -141,7 +145,7 @@ class Handler(server.Handler):
             value = got.value if got else k
             uid = value.split(".")[0]
             mine = secrets.compare_digest(value.encode(), ticket(uid).encode())
-            return self.send(403, "text/html; charset=utf-8", denied_page(mine and ended(uid)))
+            return self.send(403, "text/html; charset=utf-8", denied_page(mine and ended(uid), mine and admin.is_blocked(uid)))
         if u.path == "/akses":  # tanpa akses sudah dibalas 403 di atas
             return self.send(200, "text/plain", b"ok")
         if u.path.startswith("/apk/") and not u.path.startswith(f"/apk/u{self.uid}."):
@@ -225,6 +229,16 @@ Silakan hubungi Admin untuk memperpanjang akses.
 <b>Admin</b>
 @""" + ADMIN
 
+BLOCKED = """<b>AKUN ANDA DIBLOKIR</b>
+
+Akses Anda ke layanan ini telah ditutup. Silakan hubungi Admin.
+
+<b>ID Telegram Anda</b>
+<code>{}</code>
+
+<b>Admin</b>
+@""" + ADMIN
+
 SHOWN = {}  # batas waktu yang sedang tampil di tiap pesan sambutan
 
 
@@ -237,12 +251,18 @@ def welcome_text(chat):
 
 
 def denied_text(chat):
+    if str(chat) != OWNER and admin.is_blocked(str(chat)):
+        return BLOCKED.format(chat)
     return (EXPIRED if ended(chat) else DENIED).format(chat)
 
 
-def denied_page(expired=False):
+def denied_page(expired=False, blocked=False):
     page = _denied_page()
-    if expired:
+    if blocked:
+        page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Akun Anda<br>Diblokir")
+                .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
+                         b"Akses Anda ke layanan ini telah ditutup. Hubungi Admin."))
+    elif expired:
         page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Masa Aktif<br>Telah Berakhir")
                 .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
                          b"Hubungi Admin untuk memperpanjang akses Anda."))
@@ -472,7 +492,9 @@ def sync_access():
             locked = waiting().get(key) == message  # pesan sedang menampilkan penolakan
             until = shown_state(chat)
             renewed = allowed and not locked and SHOWN.setdefault(key, until) != until
-            if allowed != locked and not renewed:  # tampilan sudah sesuai
+            # pesan penolakan ikut berubah saat ID diblokir atau blokirnya dibuka
+            relabel = locked and not allowed and SHOWN.setdefault(key, until) != until
+            if allowed != locked and not renewed and not relabel:  # tampilan sudah sesuai
                 continue
             try:
                 swap(chat, message, allowed)
