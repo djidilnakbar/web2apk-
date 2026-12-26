@@ -229,10 +229,7 @@ label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-
 #batal{background:rgba(240,138,149,.1);border:1px solid rgba(240,138,149,.5)}
 .pair.acts button{font-size:13px;gap:5px;padding:12px 2px}.pair.acts button svg{width:16px;height:16px}
 .pair.acts:has(#batal:not([hidden])) svg{display:none}
-.seg{grid-template-columns:repeat(3,minmax(0,1fr))}.seg a{gap:6px;font-size:13px}.seg a svg{display:none}.seg b{min-width:18px;padding:0 5px}
-@media (max-width:340px){.seg a{font-size:12px;gap:4px}}
-.open-block{width:auto;padding:10px 12px;white-space:nowrap}
-@media (max-width:359px){.pair.acts button{font-size:12px}}"""
+.unblock{background:rgba(95,201,138,.1);border:1px solid rgba(95,201,138,.5);color:var(--ok)}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
@@ -321,7 +318,7 @@ ICONS = {
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
 TABS = {"home": ("Beranda", "home"), "users": ("Pengguna", "users"), "account": ("Info", "user")}
-VIEWS = (*TABS, "add", "block")  # "add" dan "block" adalah sub-tab di dalam Pengguna
+VIEWS = (*TABS, "add")  # "add" adalah sub-tab di dalam Pengguna
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
          "settings": "Pengaturan bot disimpan.", "time": "Masa aktif diperbarui",
          "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri",
@@ -408,15 +405,7 @@ def block_form(uid, label, name=""):
 
 def unblock_form(uid, label):
     return (f'<form method="post" action="/unblock"><input type="hidden" name="id" value="{html.escape(uid)}">'
-            f'<button class="ghost open-block">{label}</button></form>')
-
-
-def blocked_row(uid, name):
-    label = name or "Tanpa nama"
-    safe = html.escape(uid)
-    return (f'<div class="user" data-q="{html.escape(f"{label} {uid}".lower())}"><div class="ava">{html.escape(label[0].upper())}</div>'
-            f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe}</small>'
-            f'<small class="tag bad">Diblokir</small></div>{unblock_form(uid, "Buka blokir")}</div>')
+            f'<button class="unblock">{icon("ok")}{label}</button></form>')
 
 
 def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
@@ -424,11 +413,14 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     boss = owner()
     everyone = users()
     everyone.pop(boss, None)  # owner bukan pengguna: tidak didaftar dan tidak dihitung
+    banned = {u: n for u, n in blocked().items() if u != boss}
+    members = set(everyone)
+    for u, n in banned.items():
+        everyone.setdefault(u, n)  # tetap terdaftar di layar agar blokirnya bisa dibuka
     tab = tab if tab in VIEWS or (tab == "user" and uid in everyone) or (tab == "bot" and SETTINGS) else "home"
     data = everyone
     uid = uid if tab == "user" else ""
     empty = '<p class="empty">Belum ada pengguna</p>'
-    banned = {u: n for u, n in blocked().items() if u != boss}
     if tab == "home":
         recent = "".join(user_row(u, n, False) for u, n in list(data.items())[::-1][:3])
         body = (f'<div class="stats"><div class="stat">{icon("users")}<b>{sum(not expired(u) and u not in banned for u in data)}</b><span>Pengguna aktif</span></div>'
@@ -441,11 +433,11 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         name = data[uid] or "Tanpa nama"
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
                 f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div></div>'
-                '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + time_card(uid)
+                '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + (time_card(uid) if uid in members else "")
         control = unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir pengguna", data[uid])
         body += f'<section class="card"><h2>{icon("ban")}Blokir</h2>{control}</section>'
     elif tab == "users":
-        rows = "".join(user_row(u, n) for u, n in data.items())
+        rows = "".join(user_row(u, n, u in members) for u, n in data.items())
         search = (f'<label><span class="field">{icon("search")}<input id="cari" placeholder="Cari nama atau ID" '
                   'aria-label="Cari pengguna"></span></label>') if data else ""
         listing = (rows + '<p class="empty" id="nihil" hidden>Pengguna tidak ditemukan</p>') if data else empty
@@ -459,14 +451,6 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                         INF)
                 + unit_select(permanent=True) + '</div>'
                 + f'<button>{icon("ok")}Beri akses</button></form>')
-    elif tab == "block":
-        rows = "".join(blocked_row(u, n) for u, n in banned.items())
-        body = (f'<form class="card" method="post" action="/block"><h2>{icon("ban")}Blokir ID Telegram</h2>'
-                + field("ID Telegram", "id", 'name="id" inputmode="numeric" pattern="[0-9]{5,15}" placeholder="Contoh: 123456789" required')
-                + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
-                + f'<button class="danger">{icon("ban")}Blokir ID</button></form>'
-                f'<section class="card"><h2>{icon("users")}Daftar diblokir ({len(banned)})</h2>'
-                + (rows or '<p class="empty">Belum ada ID yang diblokir</p>') + '</section>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
         body = (f'<form class="card" id="bot" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
                 + field("Token bot", "id", 'name="token" autocomplete="off" autocapitalize="off" spellcheck="false" readonly placeholder="Masukkan token..." '
@@ -482,10 +466,9 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE).replace(str(Path.home()), "~", 1))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
-    section = "users" if tab in ("add", "user", "block") else tab  # menu bawah yang disorot
-    if tab in ("users", "add", "block"):
-        parts = (("users", "users", "Pengguna", f"<b>{len(data)}</b>"), ("add", "add", "Tambah", ""),
-                 ("block", "ban", "Blokir", f"<b>{len(banned)}</b>" if banned else ""))
+    section = "users" if tab in ("add", "user") else tab  # menu bawah yang disorot
+    if tab in ("users", "add"):
+        parts = (("users", "users", "Pengguna", f"<b>{len(data)}</b>"), ("add", "add", "Tambah", ""))
         seg = "".join(f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "")
                       + f'>{icon(ico)}{label}{count}</a>' for key, ico, label, count in parts)
         body = f'<div class="seg" role="navigation" aria-label="Bagian pengguna">{seg}</div>' + body
@@ -579,23 +562,24 @@ class Admin(BaseHTTPRequestHandler):
                 return self.reply(panel_view(error, tab="bot", came=came), 400)
             return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")
         uid = q.get("id", "")
-        back = "block" if self.path in ("/block", "/unblock") else "add"
         if not re.fullmatch(r"[0-9]{5,15}", uid):
-            return self.reply(panel_view("ID harus berupa angka", tab=back), 400)
+            return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
         if self.path == "/time" and uid != owner():
             return self.change_time(uid, q)
         if uid == owner():
-            return self.reply(panel_view("ID ini sudah menjadi owner", tab=back), 400)
+            return self.reply(panel_view("ID ini sudah menjadi owner", tab="add"), 400)
         if self.path in ("/block", "/unblock"):
             with lock:
                 name = q.get("name", "") or users().get(uid, "")
                 set_blocked(uid, name if self.path == "/block" else None)
-            return self.reply(code=303, to="/?tab=block&ok=" + self.path[1:])
+                listed = uid in users() or uid in blocked()
+            to = f"/?tab=user&uid={uid}" if listed else "/?tab=users"
+            return self.reply(code=303, to=f"{to}&ok={self.path[1:]}")
         with lock:
             data = users()
             if self.path == "/add":
                 if is_blocked(uid):
-                    return self.reply(panel_view("ID ini sedang diblokir", tab="block"), 400)
+                    return self.reply(panel_view("ID ini sedang diblokir", tab="user", uid=uid), 400)
                 unit = q.get("unit", "permanen")
                 extra = seconds(q.get("amount", ""), unit)
                 if unit != "permanen" and not extra:

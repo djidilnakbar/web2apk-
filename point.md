@@ -518,3 +518,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tab Pengguna > Blokir (blokir, daftar, buka blokir) dan tombol di Detail Pengguna. ID diblokir tidak bisa memakai bot, studio, dan unduhan; pesan bot berubah menjadi "diblokir". Owner tidak bisa diblokir. Data: ~/web2apk/blocked.json.
 - File: web2apk/admin.py, web2apk/telegram.py
 - Diuji dengan Telegram tiruan dan Chromium. Belum: bot asli di HP.
+
+## Poin 89: Tab Blokir dihapus (26 Des 2026)
+- Permintaan: hapus tab Blokir; blokir lewat Pengguna lalu gulir ke bawah; tombol Buka blokir memanjang.
+- Hasil: tab dihapus. Blokir/Buka blokir di Detail Pengguna, selebar kotak. ID diblokir tetap tampil di daftar Pengguna agar bisa dibuka. Menggantikan tab di Poin 88.
+- File: web2apk/admin.py
+- Diuji di Chromium. Belum: dicoba di HP.
