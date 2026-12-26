@@ -130,3 +130,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Permintaan: studio hanya muncul di tombol "Buka Studio APK".
 - Hasil: tombol di samping kolom pesan dan daftar perintah dihapus saat `make tele`. /start tetap berfungsi.
 - File: web2apk/telegram.py
+
+## Poin 24: APK dikirim ke chat (26 Des 2026)
+- Permintaan: setiap aplikasi yang berhasil dibuat muncul di chat dengan teks rapi dan profesional.
+- Hasil: APK selalu dikirim ke chat pembuatnya, berisi nama, ID paket, versi, ukuran, waktu, dan cara memasang.
+- Tombol "Menu" yang masih muncul: daftar perintah kini dihapus di semua cakupan.
+- File: web2apk/telegram.py

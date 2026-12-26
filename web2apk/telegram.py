@@ -1,5 +1,5 @@
 """Menjalankan Web ke APK di dalam Telegram. Tampilan asli tidak diubah."""
-import hashlib, hmac, ipaddress, json, re, secrets, shutil, socket, subprocess, sys, threading, time
+import hashlib, hmac, html, ipaddress, json, re, secrets, shutil, socket, subprocess, sys, threading, time
 import urllib.parse, urllib.request
 from http.cookies import SimpleCookie
 from pathlib import Path
@@ -13,7 +13,6 @@ KEY = secrets.token_urlsafe(24)  # kunci akses, baru setiap dijalankan
 who = threading.local()     # pengguna yang sedang membuat APK
 lock = threading.Lock()     # satu pembuatan APK dalam satu waktu
 LAST = {}                   # APK terakhir tiap pengguna
-KIRIM_CHAT = CFG.get("KIRIM_CHAT") == "1"  # isi 1 bila APK juga ingin dikirim ke chat
 
 
 def permitted(uid):
@@ -142,13 +141,13 @@ def api(method, data=None, body=None, ctype="application/json", timeout=60, toke
         return json.load(r)["result"]
 
 
-def upload(method, field, path, mime, fields, chat):
+def upload(method, field, path, mime, fields, chat, filename=None):
     """Kirim file ke chat."""
     mark = secrets.token_hex(16)
     body = b"".join(
         f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
         for k, v in {"chat_id": chat, **fields}.items())
-    body += (f'--{mark}\r\nContent-Disposition: form-data; name="{field}"; filename="{path.name}"\r\n'
+    body += (f'--{mark}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename or path.name}"\r\n'
              f'Content-Type: {mime}\r\n\r\n').encode()
     body += path.read_bytes() + f"\r\n--{mark}--\r\n".encode()
     api(method, body=body, ctype=f"multipart/form-data; boundary={mark}", timeout=300)
@@ -206,15 +205,31 @@ def welcome(chat):
         api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": markup})
 
 
-def send_apk(path, chat):
-    """Kirim APK ke pembuatnya (unduhan di dalam Telegram sering tidak jalan)."""
-    caption = ("<b>Aplikasi Anda telah siap</b>\n\n"
-               f"Berkas: <code>{path.name}</code>\n"
-               f"Ukuran: {path.stat().st_size / 1024:.0f} KB\n\n"
-               "<i>Ketuk berkas untuk memasang aplikasi.</i>")
+def apk_caption(path, info):
+    """Keterangan rapi untuk APK yang dikirim ke chat."""
+    size = path.stat().st_size
+    size = f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{max(1, round(size / 1024))} KB"
+    text = lambda key, default: html.escape((str(info.get(key) or "").strip() or default)[:80])
+    return ("<b>APLIKASI BERHASIL DIBUAT</b>\n"
+            "<i>Berkas APK Anda siap dipasang.</i>\n\n"
+            "<b>DETAIL APLIKASI</b>\n<blockquote>"
+            f"Nama: <b>{text('name', '-')}</b>\n"
+            f"ID paket: <code>{text('id', '-')}</code>\n"
+            f"Versi: {text('version', '1.0.0')}\n"
+            f"Ukuran: {size}\n"
+            f"Dibuat: {time.strftime('%d-%m-%Y, %H:%M')}</blockquote>\n"
+            "<b>CARA MEMASANG</b>\n<blockquote>"
+            "<b>1.</b> Ketuk berkas APK\n"
+            "<b>2.</b> Izinkan pemasangan dari sumber ini\n"
+            "<b>3.</b> Tekan Instal</blockquote>")
+
+
+def send_apk(path, chat, info):
+    """Kirim APK ke chat pembuatnya."""
     try:
         upload("sendDocument", "document", path, "application/vnd.android.package-archive",
-               {"caption": caption, "parse_mode": "HTML"}, chat)
+               {"caption": apk_caption(path, info), "parse_mode": "HTML"}, chat,
+               filename=path.name.split(".", 1)[1])  # tanpa awalan ID pengguna
     except Exception as e:
         print("  Gagal mengirim APK:", str(e).replace(TOKEN, "***"))
 
@@ -229,8 +244,7 @@ def build(q):
         own = f"u{uid}.{name}"  # nama berbeda per pengguna agar tidak tertimpa
         (server.OUT / name).replace(server.OUT / own)
     LAST[uid] = own
-    if KIRIM_CHAT:
-        threading.Thread(target=send_apk, args=(server.OUT / own, uid), daemon=True).start()
+    threading.Thread(target=send_apk, args=(server.OUT / own, uid, q), daemon=True).start()
     return own
 
 
@@ -275,7 +289,10 @@ def greet(chat):
 
 def profile():
     """Nama perintah dan deskripsi yang tampil sebelum pengguna menekan Start."""
-    api("deleteMyCommands")  # tanpa daftar perintah, tombol "Menu" tidak muncul
+    # tanpa daftar perintah di cakupan mana pun, tombol "Menu" tidak muncul
+    for scope in ("default", "all_private_chats"):
+        for lang in ("", "id", "en"):
+            api("deleteMyCommands", {"scope": {"type": scope}, "language_code": lang})
     api("setChatMenuButton", {"menu_button": {"type": "default"}})
     api("setMyShortDescription", {"short_description": "Studio pembuatan aplikasi Android dari website atau HTML."})
     api("setMyDescription", {"description":
