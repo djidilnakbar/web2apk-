@@ -46,7 +46,7 @@ Alat build dan Android platform diunduh otomatis saat pertama dijalankan.
 | `make edit` | Ubah token atau ID |
 | `make test` | Jalankan tes otomatis |
 
-Perintah singkat `mw`, `mt`, `mu` aktif setelah menjalankan `make && source ~/.bashrc` sekali.
+Perintah singkat `mw`, `mt`, `mu` aktif setelah menjalankan `make` sekali.
 
 Hentikan dengan `CTRL + C`.
 

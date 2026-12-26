@@ -189,3 +189,14 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Permintaan: tampilkan mw = make web, mt = make tele, mu = make update, sangat profesional.
 - Hasil: menu berjudul WEB KE APK, tiga baris sejajar (singkatan, perintah asli, keterangan).
 - File: menu.sh
+
+## Poin 34: "The program mu is not installed" (26 Des 2026)
+- Penyebab: alias di ~/.bashrc belum dimuat di sesi yang sedang terbuka.
+- Sekarang juga: `source ~/.bashrc` (jangan `pkg install mu`).
+- Perbaikan: menu juga memasang mw, mt, mu di $PREFIX/bin, jadi cukup `make` sekali.
+- Ingat: unggah ke GitHub sebelum `mu`.
+- File: menu.sh, README.md
+- Belum: dicoba di Termux.
+
+## Poin 35: Langsung bisa dipakai tanpa mengetik source (26 Des 2026)
+- Jawaban: sudah ada di kode sejak Poin 34. Cukup pasang zip terbaru dan jalankan `make` sekali; `source` tidak perlu.

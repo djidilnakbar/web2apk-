@@ -11,6 +11,19 @@ for pair in mw:web mt:tele mu:update; do
     "${pair%:*}" "$DIR" "${pair#*:}" >> "$RC"
 done
 
+# Di Termux: pasang juga sebagai program, agar langsung jalan tanpa "source".
+if [ -n "${PREFIX:-}" ]; then
+  for pair in mw:web mt:tele mu:update; do
+    cmd="$PREFIX/bin/${pair%:*}"
+    # jangan menimpa program lain yang namanya sama
+    if [ ! -e "$cmd" ] || grep -q web2apk-singkat "$cmd" 2>/dev/null; then
+      printf '#!%s/bin/bash\n# web2apk-singkat\nexec make --no-print-directory -C %q %s "$@"\n' \
+        "$PREFIX" "$DIR" "${pair#*:}" > "$cmd"
+      chmod +x "$cmd"
+    fi
+  done
+fi
+
 # Warna hanya dipakai di terminal
 B="" G="" D="" R=""
 if [ -t 1 ]; then B=$'\e[1m' G=$'\e[32m' D=$'\e[2m' R=$'\e[0m'; fi
