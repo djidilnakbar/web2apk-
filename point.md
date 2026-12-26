@@ -142,3 +142,23 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: sambutan lama dan pesan /start dihapus otomatis. File APK tidak dihapus.
 - Batas: pesan lebih dari 48 jam dan pesan sebelum pembaruan ini tidak terhapus otomatis (bersihkan riwayat chat sekali).
 - File: web2apk/telegram.py
+
+## Poin 26: Sambutan diringkas (26 Des 2026)
+- Permintaan: bagian yang dilingkari di tangkapan layar jadi satu sambutan yang sangat profesional.
+- Hasil: banner, teks, dan tombol tetap satu pesan; teks dipersingkat agar ringkas. Judul ganda dihapus (sudah ada di banner), bagian "Cara Penggunaan" diganti satu kalimat.
+- Terlihat di tangkapan layar: /start belum terhapus (lihat Poin 25); kemungkinan bot masih menjalankan kode lama.
+- File: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.
+
+## Poin 27: Hanya satu pesan, teks semula (26 Des 2026)
+- Permintaan: saat /start pesan lama otomatis terhapus sehingga hanya ada 1 pesan; teks dikembalikan seperti semula.
+- Hasil: teks sambutan kembali seperti sebelum Poin 26. /start menghapus hingga 100 pesan sebelumnya (usia maks. 48 jam).
+- APK yang dikirim mulai versi ini tidak dihapus. APK lama yang belum tercatat ikut terhapus.
+- File: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.
+
+## Poin 28: Halaman "tidak memiliki akses" diperbesar (26 Des 2026)
+- Permintaan: tampilan diperbesar sesuai garis merah, sangat profesional dan rapi.
+- Hasil: kartu memenuhi layar, ikon SVG dan judul lebih besar, "WEB KE APK" di bagian bawah. Gambar di chat bot tidak diubah.
+- File: web2apk/telegram.py
+- Belum: dicoba di Telegram HP.

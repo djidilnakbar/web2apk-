@@ -185,14 +185,27 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 
 
 def denied_page():
-    """Halaman web untuk pengunjung tanpa akses, dengan gambar SVG di dalamnya."""
-    svg = (ASSETS / "denied.svg").read_text(encoding="utf-8")
-    svg = svg.replace('width="1280" height="720"', 'width="100%"', 1)
-    return ('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Akses ditolak</title><style>body{margin:0;min-height:100vh;display:grid;'
-            'place-items:center;background:#0b0e17}svg{max-width:720px}</style></head>'
-            f'<body>{svg}</body></html>').encode()
+    """Halaman web untuk pengunjung tanpa akses: kartu memenuhi layar, ikon SVG."""
+    return """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akses ditolak</title><style>
+*{margin:0;box-sizing:border-box}
+body{background:#0b0e17;color:#f1f2f7;font-family:system-ui,sans-serif;text-align:center;
+min-height:100vh;min-height:100dvh;display:flex;padding:14px}
+main{flex:1;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+align-items:center;padding:28px 20px;background:#131723;border:1px solid #242a3a;border-radius:24px}
+section{margin:auto 0;display:flex;flex-direction:column;align-items:center}
+svg{width:min(52vw,240px);height:auto}
+h1{font-size:clamp(28px,9vw,44px);line-height:1.2;margin-top:36px}
+hr{width:88px;height:3px;border:0;border-radius:2px;background:#d8b56a;margin:24px 0}
+p{font-size:18px;color:#8d93a8}
+footer{font-size:13px;letter-spacing:.4em;color:#d8b56a}
+</style></head><body><main><section>
+<svg viewBox="532 100 216 282" fill="none" stroke="#d8b56a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M640 110 740 150v80c0 70-42 118-100 142-58-24-100-72-100-142v-80z"/>
+<rect x="600" y="225" width="80" height="62" rx="10"/><path d="M615 225v-20a25 25 0 0 1 50 0v20M640 250v12"/></svg>
+<h1>ANDA TIDAK<br>MEMILIKI AKSES</h1><hr><p>Silakan hubungi Admin.</p>
+</section><footer>WEB KE APK</footer></main></body></html>""".encode()
 
 
 def welcome(chat):
@@ -224,12 +237,34 @@ def apk_caption(path, info):
             "<b>3.</b> Tekan Instal</blockquote>")
 
 
+def apk_file(chat):
+    return admin.FILE.with_name(f"apk-{TOKEN.split(':')[0]}-{chat}.json")
+
+
+def apk_ids(chat):
+    try:
+        return json.loads(apk_file(chat).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def sweep(chat, last, keep):
+    """Hapus hingga 100 pesan sebelumnya, kecuali sambutan baru dan berkas APK."""
+    ids = [i for i in range(max(1, last - 99), last + 1) if i not in keep]
+    try:
+        api("deleteMessages", {"chat_id": chat, "message_ids": ids})
+    except Exception as e:
+        print("  Gagal membersihkan chat:", str(e).replace(TOKEN, "***"))
+
+
 def send_apk(path, chat, info):
     """Kirim APK ke chat pembuatnya."""
     try:
-        upload("sendDocument", "document", path, "application/vnd.android.package-archive",
+        sent = upload("sendDocument", "document", path, "application/vnd.android.package-archive",
                {"caption": apk_caption(path, info), "parse_mode": "HTML"}, chat,
                filename=path.name.split(".", 1)[1])  # tanpa awalan ID pengguna
+        ids = apk_ids(chat) + [sent["message_id"]]  # dicatat agar tidak ikut terhapus
+        apk_file(chat).write_text(json.dumps(ids[-100:]), encoding="utf-8")
     except Exception as e:
         print("  Gagal mengirim APK:", str(e).replace(TOKEN, "***"))
 
@@ -292,8 +327,8 @@ def keep_one(chat, sent, command=None):
     old = data.get(key)
     if old:
         delete(chat, old)
-    if command:
-        delete(chat, command)
+    if command:  # termasuk pesan lama yang belum tercatat
+        sweep(chat, command, {sent["message_id"], *apk_ids(chat)})
     data[key] = sent["message_id"]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data), encoding="utf-8")
