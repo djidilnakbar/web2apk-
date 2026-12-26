@@ -145,6 +145,8 @@ public class MainActivity extends Activity {
 
     // Splash layar penuh tampil tepat 3,2 detik, sudah termasuk efek memudar
     static final int SPLASH_MS = 3200, FADE_MS = 300;
+    static final int GAP_MS = 1000; // jeda setelah splash, sebelum aplikasi tampil
+    android.view.View cover; // layar jeda di bawah splash
     android.view.View splash, loadingBar;
     WebView intro; // splash HTML
     boolean started, splashReady, counting, pageDone;
@@ -182,6 +184,7 @@ public class MainActivity extends Activity {
         }
         splash.setClickable(true);
         fullScreen(true);
+        addCover();
         addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
     }
 
@@ -240,15 +243,41 @@ public class MainActivity extends Activity {
     void fadeSplash() {
         if (splash == null) return;
         final android.view.View view = splash;
-        if (!pageDone) showLoading(); // website lambat: garis pemuatan tipis, bukan layar kosong
         view.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
             public void run() {
                 ((android.view.ViewGroup) view.getParent()).removeView(view);
                 if (view instanceof WebView) ((WebView) view).destroy();
                 splash = null;
                 intro = null;
-                fullScreen(false);
                 if (appOrientation != null) setRequestedOrientation(appOrientation);
+                cover.postDelayed(new Runnable() {
+                    public void run() { openApp(); }
+                }, GAP_MS - FADE_MS);
+            }
+        });
+    }
+
+    // Latar gelap dengan indikator kecil selama jeda
+    void addCover() {
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(0xff000000);
+        frame.setClickable(true);
+        android.widget.ProgressBar spin = new android.widget.ProgressBar(this);
+        spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffd8b46a));
+        int size = Math.round(32 * getResources().getDisplayMetrics().density);
+        frame.addView(spin, new android.widget.FrameLayout.LayoutParams(size, size, android.view.Gravity.CENTER));
+        addContentView(frame, new android.view.ViewGroup.LayoutParams(-1, -1));
+        cover = frame;
+    }
+
+    void openApp() {
+        final android.view.View view = cover;
+        view.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
+            public void run() {
+                ((android.view.ViewGroup) view.getParent()).removeView(view);
+                cover = null;
+                fullScreen(false);
+                if (!pageDone) showLoading(); // website lambat: garis pemuatan tipis
             }
         });
     }
@@ -268,7 +297,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (splash != null) return; // tombol kembali diabaikan selama splash
+        if (splash != null || cover != null) return; // tombol kembali diabaikan selama splash dan jeda
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 }

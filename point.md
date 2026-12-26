@@ -674,3 +674,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan durasi 1 detik di Poin 13.
 - File: web2apk/ui/app.js, web2apk/server.py, web2apk/admin.py, web2apk/telegram.py
 - Sudah diuji di Chromium (studio). Belum: panel admin dan HP.
+
+## Poin 114: Jeda 1 detik setelah splash (26 Des 2026)
+- Permintaan: setelah splash selesai, sekitar 1 detik baru masuk ke aplikasi; sangat profesional.
+- Hasil: splash 3,2 detik, lalu layar hitam dengan indikator emas kecil selama 1 detik (memudar 0,3 detik di akhir), baru aplikasi tampil. Total sekitar 4,2 detik. Berlaku untuk splash foto dan HTML; tanpa splash tidak ada jeda.
+- APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
