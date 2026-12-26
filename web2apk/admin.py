@@ -69,11 +69,17 @@ input::placeholder{color:#666d82}
 [hidden]{display:none!important}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
 .close{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);color:var(--mute);-webkit-tap-highlight-color:transparent}
+input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color:var(--line);color:var(--mute)}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
 @keyframes toast{from{opacity:0;translate:0 -6px}}"""
 
-SCRIPT = """const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
+SCRIPT = """const u=document.getElementById('ubah');if(u)u.addEventListener('click',e=>{
+if(u.type==='submit')return;e.preventDefault();
+const f=document.getElementById('bot');f.querySelectorAll('input[readonly]').forEach(i=>i.readOnly=false);
+f.querySelector('.hint').hidden=false;u.type='submit';u.querySelector('span').textContent='Simpan perubahan';
+f.querySelector('[name=token]').onfocus=ev=>ev.target.select()});
+const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
 if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent='Hapus?';
@@ -135,7 +141,8 @@ def user_row(uid, name, count, removable=True):
             f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe} &middot; {count} APK</small></div>{button}</div>')
 
 
-def panel_view(msg="", kind="bad", tab="home"):
+def panel_view(msg="", kind="bad", tab="home", came="home"):
+    came = came if came in TABS else "home"  # tab asal sebelum membuka pengaturan
     tab = tab if tab in TABS or (tab == "bot" and SETTINGS) else "home"
     data = users()
     counts = {uid: apk_count(uid) for uid in data}
@@ -158,13 +165,14 @@ def panel_view(msg="", kind="bad", tab="home"):
                 + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
                 + f'<button>{icon("ok")}Beri akses</button></form>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
-        body = (f'<form class="card" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
-                + field("Token bot", "id", 'type="password" name="token" autocomplete="off" '
-                        f'placeholder="{html.escape(SETTINGS.masked())}"')
-                + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required '
+        body = (f'<form class="card" id="bot" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
+                + field("Token bot", "id", 'name="token" autocomplete="off" autocapitalize="off" spellcheck="false" readonly '
+                        f'value="{html.escape(SETTINGS.masked())}"')
+                + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required readonly '
                         f'value="{html.escape(SETTINGS.owner())}"')
-                + '<label>Kosongkan token jika tidak ingin menggantinya.</label>'
-                + f'<button>{icon("ok")}Simpan perubahan</button></form>')
+                + '<label class="hint" hidden>Biarkan token apa adanya jika tidak ingin menggantinya.</label>'
+                + f'<input type="hidden" name="from" value="{came}">'
+                + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
     else:
         info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
@@ -173,11 +181,11 @@ def panel_view(msg="", kind="bad", tab="home"):
     links = "".join(
         f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
-    # Di halaman pengaturan, ikon dan tombol X kembali ke Beranda
-    back, hint, corner = "/?tab=bot", "Pengaturan bot", '<span class="pill"><i></i>Aktif</span>'
+    # Di halaman pengaturan, ikon dan tombol X kembali ke tab asal
+    back, hint, corner = f"/?tab=bot&from={tab}", "Pengaturan bot", '<span class="pill"><i></i>Aktif</span>'
     if tab == "bot":
-        back, hint = "/", "Kembali ke Beranda"
-        corner = ('<a class="close" href="/" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
+        back, hint = f"/?tab={came}", "Kembali"
+        corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
         f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web ke APK</p></div>'
@@ -210,7 +218,7 @@ class Admin(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         msg = NOTES.get(q.get("ok", [""])[0], "")
         tab = q.get("tab", ["home"])[0]
-        self.reply(panel_view(msg, "ok", tab))
+        self.reply(panel_view(msg, "ok", tab, q.get("from", ["home"])[0]))
 
     def do_POST(self):
         origin = self.headers.get("Origin")
@@ -221,9 +229,11 @@ class Admin(BaseHTTPRequestHandler):
         if self.path == "/settings" and SETTINGS:
             with lock:
                 error = SETTINGS.apply(q.get("token", ""), q.get("owner", ""))
+            came = q.get("from", "")
+            came = came if came in TABS else "home"
             if error:
-                return self.reply(panel_view(error, tab="bot"), 400)
-            return self.reply(code=303, to="/?tab=bot&ok=settings")
+                return self.reply(panel_view(error, tab="bot", came=came), 400)
+            return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)

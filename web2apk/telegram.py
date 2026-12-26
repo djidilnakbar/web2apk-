@@ -289,11 +289,11 @@ class Settings:
         return OWNER
 
     def masked(self):
-        return f"Tersimpan: ••••••{TOKEN[-4:]}"
+        return f"••••••{TOKEN[-4:]}"
 
     def apply(self, token, owner):
         global TOKEN, OWNER
-        token = token or TOKEN
+        token = TOKEN if token in ("", self.masked()) else token
         if not re.fullmatch(r"[0-9]{5,15}", owner):
             return "ID Telegram harus berupa angka"
         if not re.fullmatch(r"[0-9]{5,15}:[A-Za-z0-9_-]{30,}", token):

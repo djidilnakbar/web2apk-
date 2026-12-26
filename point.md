@@ -113,3 +113,12 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 
 ## Poin 19: Tombol tutup pengaturan bot (26 Des 2026)
 - Hasil: di halaman pengaturan bot, ikon kiri atas dan tombol X (kanan atas) kembali ke Beranda.
+
+## Poin 20: Kembali ke tab asal (26 Des 2026)
+- Permintaan: setelah menutup pengaturan bot, kembali ke tab yang sedang dibuka, bukan selalu Beranda.
+- Hasil: ikon dan tombol X kembali ke tab asal (Beranda, Tambah, Pengguna, Info), juga setelah menyimpan.
+
+## Poin 21: Tombol Edit Perubahan (26 Des 2026)
+- Permintaan: token terlihat jelas dengan huruf terakhir, hapus kata "Tersimpan", kolom tidak bisa diketik sebelum menekan Edit Perubahan.
+- Hasil: token tampil ••••••+4 karakter terakhir. Kolom terkunci; tombol Edit Perubahan membuka kunci lalu berubah jadi Simpan perubahan. Setelah disimpan terkunci lagi.
+- File: web2apk/admin.py, web2apk/telegram.py
