@@ -1,0 +1,307 @@
+"""Menjalankan Web ke APK di dalam Telegram. Tampilan asli tidak diubah."""
+import hashlib, hmac, ipaddress, json, re, secrets, shutil, socket, subprocess, sys, threading, time
+import urllib.parse, urllib.request
+from http.cookies import SimpleCookie
+from pathlib import Path
+
+from . import admin, server
+
+ENV = server.ROOT / "telegram.env"
+CFG = dict(l.strip().split("=", 1) for l in ENV.read_text().splitlines() if "=" in l) if ENV.is_file() else {}
+TOKEN, OWNER = CFG.get("BOT_TOKEN", ""), CFG.get("OWNER_ID", "")
+KEY = secrets.token_urlsafe(24)  # kunci akses, baru setiap dijalankan
+who = threading.local()     # pengguna yang sedang membuat APK
+lock = threading.Lock()     # satu pembuatan APK dalam satu waktu
+LAST = {}                   # APK terakhir tiap pengguna
+KIRIM_CHAT = CFG.get("KIRIM_CHAT") == "1"  # isi 1 bila APK juga ingin dikirim ke chat
+
+
+def permitted(uid):
+    return uid == OWNER or uid in admin.users()
+
+
+def ticket(uid):
+    """Kunci pribadi tiap pengguna."""
+    return uid + "." + hmac.new(KEY.encode(), uid.encode(), hashlib.sha256).hexdigest()
+
+
+def valid(value):
+    uid = value.split(".")[0]
+    ok = secrets.compare_digest(value.encode(), ticket(uid).encode())
+    return uid if ok and permitted(uid) else ""
+
+
+def dl_ticket(uid, exp):
+    """Kunci khusus unduhan, berlaku terbatas, tidak bisa membuka aplikasi."""
+    sig = hmac.new(KEY.encode(), f"dl.{uid}.{exp}".encode(), hashlib.sha256).hexdigest()
+    return f"{uid}.{exp}.{sig}"
+
+
+def dl_valid(value):
+    try:
+        uid, exp, _ = value.split(".")
+        ok = secrets.compare_digest(value.encode(), dl_ticket(uid, int(exp)).encode())
+        return uid if ok and int(exp) > time.time() and permitted(uid) else ""
+    except ValueError:
+        return ""
+
+
+# Tombol unduh dibuka di browser HP, sehingga APK langsung terunduh dan bisa dipasang.
+INSTALL_JS = """<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>document.addEventListener("click",function(e){
+var b=e.target.closest("a,button"),w=window.Telegram&&Telegram.WebApp;
+if(!b||!w||!w.initData)return;
+if(!/unduh dan pasang/i.test(b.textContent)&&!/\\/apk\\//.test(b.getAttribute("href")||""))return;
+e.preventDefault();e.stopImmediatePropagation();
+w.openLink(location.origin+"/dl?t=__T__")},true)</script>"""
+
+
+def public_host(url):
+    """Cegah pengguna lain memeriksa alamat jaringan lokal Anda."""
+    try:
+        host = urllib.parse.urlsplit(url).hostname
+        return all(ipaddress.ip_address(a[4][0]).is_global for a in socket.getaddrinfo(host, 443))
+    except socket.gaierror:
+        return True  # ditangani pemeriksa asli
+    except ValueError:
+        return False
+
+
+class Handler(server.Handler):
+    """Server asli, ditambah kunci akses karena alamatnya terbuka di internet."""
+    cookie = False
+
+    def local(self):
+        return True  # akses sudah diperiksa oleh allowed()
+
+    def allowed(self):
+        got = SimpleCookie(self.headers.get("Cookie", "")).get("w2a")
+        self.uid = valid(got.value) if got else ""
+        return bool(self.uid)
+
+    def send(self, code, ctype, body, *args, **kwargs):
+        if code == 200 and ctype.startswith("text/html") and isinstance(body, bytes):
+            js = INSTALL_JS.replace("__T__", dl_ticket(self.uid, int(time.time()) + 43200)).encode()
+            # unduhan otomatis bawaan tidak jalan di Telegram, diganti tombol unduh
+            body = body.replace(b"location.href=j.apk;", b"", 1).replace(b"</body>", js + b"</body>", 1)
+        return super().send(code, ctype, body, *args, **kwargs)
+
+    def download(self, query):
+        uid = dl_valid(urllib.parse.parse_qs(query).get("t", [""])[0])
+        path = server.OUT / LAST[uid] if uid in LAST else None
+        if not path or not path.is_file():
+            return self.send(403, "text/plain; charset=utf-8",
+                             "Tautan kedaluwarsa. Buat APK kembali dari bot.".encode())
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.android.package-archive")
+        self.send_header("Content-Disposition", f'attachment; filename="{path.name.split(".", 1)[1]}"')
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def end_headers(self):
+        if self.cookie:
+            self.send_header("Set-Cookie", f"w2a={ticket(self.uid)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned")
+        if self.path.startswith("/apk/"):
+            self.send_header("Content-Disposition", "attachment")
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def do_GET(self):
+        self.cookie = False
+        u = urllib.parse.urlsplit(self.path)
+        if u.path == "/dl":
+            return self.download(u.query)
+        k = urllib.parse.parse_qs(u.query).get("k", [""])[0]
+        if u.path == "/" and valid(k):
+            self.uid, self.cookie, self.path = valid(k), True, "/"
+        elif not self.allowed():
+            return self.send(403, "text/plain", b"forbidden")
+        if u.path.startswith("/apk/") and not u.path.startswith(f"/apk/u{self.uid}."):
+            return self.send(403, "text/plain", b"forbidden")
+        if u.path == "/check" and self.uid != OWNER:
+            if not public_host(urllib.parse.parse_qs(u.query).get("url", [""])[0]):
+                return self.send(200, "application/json", json.dumps(
+                    {"state": "bad", "title": "URL tidak valid", "sub": "Alamat tidak diizinkan"}).encode())
+        super().do_GET()
+
+    def do_POST(self):
+        self.cookie = False
+        if not self.allowed():
+            return self.send(403, "text/plain", b"forbidden")
+        who.uid = self.uid
+        super().do_POST()
+
+
+def api(method, data=None, body=None, ctype="application/json", timeout=60):
+    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}",
+                                 data=body or json.dumps(data or {}).encode(),
+                                 headers={"Content-Type": ctype})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)["result"]
+
+
+def upload(method, field, path, mime, fields, chat):
+    """Kirim file ke chat."""
+    mark = secrets.token_hex(16)
+    body = b"".join(
+        f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        for k, v in {"chat_id": chat, **fields}.items())
+    body += (f'--{mark}\r\nContent-Disposition: form-data; name="{field}"; filename="{path.name}"\r\n'
+             f'Content-Type: {mime}\r\n\r\n').encode()
+    body += path.read_bytes() + f"\r\n--{mark}--\r\n".encode()
+    api(method, body=body, ctype=f"multipart/form-data; boundary={mark}", timeout=300)
+
+
+BANNER = Path(__file__).resolve().parent / "assets" / "banner.jpg"
+
+WELCOME = """<b>WEB KE APK</b>
+<i>Studio pembuatan aplikasi Android</i>
+
+Selamat datang. Ubah website atau berkas HTML Anda menjadi aplikasi Android siap pasang dalam beberapa langkah, langsung dari Telegram.
+
+<b>KEUNGGULAN</b>
+<blockquote>Sumber dari tautan, kode HTML, berkas, atau ZIP
+Nama, ikon, ID paket, dan versi sesuai merek Anda
+Izin aplikasi dapat diatur satu per satu
+APK bertanda tangan dan siap dipasang</blockquote>
+
+<b>LANGKAH PENGGUNAAN</b>
+<blockquote><b>1.</b> Buka studio melalui tombol di bawah
+<b>2.</b> Pilih sumber konten
+<b>3.</b> Lengkapi identitas dan izin aplikasi
+<b>4.</b> Buat APK, lalu unduh dan pasang</blockquote>
+
+<i>Akses terbatas untuk pengguna terdaftar.</i>"""
+
+
+def welcome(chat):
+    button = {"text": "Buka Studio APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}
+    markup = {"inline_keyboard": [[button]]}
+    if BANNER.is_file():
+        upload("sendPhoto", "photo", BANNER, "image/jpeg",
+               {"caption": WELCOME, "parse_mode": "HTML", "reply_markup": json.dumps(markup)}, chat)
+    else:  # tanpa gambar, bot tetap membalas
+        api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": markup})
+
+
+def send_apk(path, chat):
+    """Kirim APK ke pembuatnya (unduhan di dalam Telegram sering tidak jalan)."""
+    caption = ("<b>Aplikasi Anda telah siap</b>\n\n"
+               f"Berkas: <code>{path.name}</code>\n"
+               f"Ukuran: {path.stat().st_size / 1024:.0f} KB\n\n"
+               "<i>Ketuk berkas untuk memasang aplikasi.</i>")
+    try:
+        upload("sendDocument", "document", path, "application/vnd.android.package-archive",
+               {"caption": caption, "parse_mode": "HTML"}, chat)
+    except Exception as e:
+        print("  Gagal mengirim APK:", str(e).replace(TOKEN, "***"))
+
+
+_build = server.build
+
+
+def build(q):
+    uid = who.uid
+    with lock:
+        name = _build(q)
+        own = f"u{uid}.{name}"  # nama berbeda per pengguna agar tidak tertimpa
+        (server.OUT / name).replace(server.OUT / own)
+    LAST[uid] = own
+    if KIRIM_CHAT:
+        threading.Thread(target=send_apk, args=(server.OUT / own, uid), daemon=True).start()
+    return own
+
+
+def tunnel(port):
+    """Buat alamat HTTPS publik lewat cloudflared."""
+    p = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    found, ready = [], threading.Event()
+
+    def watch():
+        for line in p.stdout:
+            m = re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", line)
+            if m and not found:
+                found.append(m[0])
+                ready.set()
+        ready.set()
+
+    threading.Thread(target=watch, daemon=True).start()
+    if not ready.wait(60) or not found:
+        p.terminate()
+        sys.exit("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
+    return p, found[0]
+
+
+def menu(chat):
+    api("setChatMenuButton", {"chat_id": chat, "menu_button": {
+        "type": "web_app", "text": "Web ke APK", "web_app": {"url": f"{LINK}/?k={ticket(chat)}"}}})
+
+
+def greet(chat):
+    if permitted(chat):
+        menu(chat)
+        welcome(chat)
+    else:
+        api("sendMessage", {"chat_id": chat, "text":
+            f"<b>Akses belum tersedia</b>\n\nID Telegram Anda:\n<code>{chat}</code>\n\n"
+            "Kirimkan ID tersebut kepada pemilik bot untuk mendapatkan akses.", "parse_mode": "HTML"})
+
+
+def poll():
+    try:
+        api("deleteWebhook")
+        greet(OWNER)
+    except Exception:
+        print("  Kirim /start ke bot Anda (pastikan token dan ID benar).")
+    offset = 0
+    while True:
+        try:
+            updates = api("getUpdates", {"offset": offset, "timeout": 50}, timeout=70)
+        except Exception as e:
+            print("  Koneksi Telegram:", str(e).replace(TOKEN, "***"))
+            time.sleep(5)
+            continue
+        for u in updates:
+            offset = u["update_id"] + 1
+            m = u.get("message", {})
+            if m.get("chat", {}).get("type") != "private":
+                continue
+            try:
+                greet(str(m["from"]["id"]))
+            except Exception as e:
+                print("  Gagal membalas:", str(e).replace(TOKEN, "***"))
+
+
+def main():
+    global LINK
+    if not (TOKEN and OWNER):
+        sys.exit("Isi BOT_TOKEN dan OWNER_ID di file telegram.env")
+    need = ["aapt2", "javac", "d8", "apksigner", "keytool", "cloudflared"]
+    missing = [c for c in need if not shutil.which(c)]
+    if missing or not server.JAR.is_file():
+        sys.exit(f"Belum lengkap: {missing or server.JAR}. Jalankan: make web")
+    server.OUT.mkdir(parents=True, exist_ok=True)
+    if not server.KEY.is_file():
+        server.run("keytool", "-genkeypair", "-keystore", server.KEY, "-storepass", "android",
+                   "-keypass", "android", "-alias", "key", "-keyalg", "RSA", "-keysize", "2048",
+                   "-validity", "10000", "-dname", "CN=web2apk")
+    server.build = build
+    httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.PORT = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    proc, LINK = tunnel(server.PORT)
+    print("\n  Web ke APK aktif di Telegram\n  Berhenti: CTRL + C")
+    admin.start()
+    try:
+        poll()
+    except KeyboardInterrupt:
+        print("\n  Dihentikan\n")
+    finally:
+        proc.terminate()
+
+
+if __name__ == "__main__":
+    main()
