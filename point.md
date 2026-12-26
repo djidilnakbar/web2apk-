@@ -695,3 +695,14 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan durasi 3,5 detik di Poin 115. APK lama harus dibuat ulang.
 - File: web2apk/templates/MainActivity.java, web2apk/ui/index.html, app.js
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 117: Studio gagal dibuka di Telegram (26 Des 2026)
+- Masalah: "Gagal memuat web2apk", net::ERR_NAME_NOT_RESOLVED (dari tangkapan layar).
+- Arti: nama alamat web yang dibuka tidak ditemukan. Belum ada perubahan kode.
+
+## Poin 118: Alamat studio tidak mudah mati lagi (26 Des 2026)
+- Permintaan: perbaiki di kode agar error Poin 117 tidak terulang; sangat profesional.
+- Hasil: alamat dibagikan setelah terdaftar di DNS; sambungan dipantau tiap 30 detik dan dibuat ulang jika mati; tombol sambutan lama diperbarui otomatis; opsi alamat tetap (PUBLIC_URL, TUNNEL_TOKEN, perlu domain sendiri).
+- Batas: studio tetap mati jika Termux/bot berhenti atau HP tanpa internet.
+- File: web2apk/telegram.py, telegram.env.example, README.md
+- Belum: dicoba di HP dengan bot asli.

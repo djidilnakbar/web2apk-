@@ -395,15 +395,34 @@ def build(q):
     return own
 
 
+def resolves(host):
+    """True/False: nama sudah terdaftar di DNS atau belum. None: tidak bisa diperiksa."""
+    # DNS-over-HTTPS lewat IP, agar jawaban "tidak ada" tidak tersimpan di cache HP
+    req = urllib.request.Request(f"https://1.1.1.1/dns-query?name={host}&type=A",
+                                 headers={"accept": "application/dns-json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.load(r)
+        return data.get("Status") == 0 and bool(data.get("Answer"))
+    except (OSError, ValueError):
+        return None
+
+
 def tunnel(port):
-    """Buat alamat HTTPS publik lewat cloudflared."""
-    p = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+    """Buat alamat HTTPS publik: domain tetap jika diatur, selain itu alamat sementara."""
+    fixed, token = CFG.get("PUBLIC_URL", "").rstrip("/"), CFG.get("TUNNEL_TOKEN", "")
+    target = ["run"] if fixed and token else ["--url", f"http://127.0.0.1:{port}"]
+    env = {**__import__("os").environ, **({"TUNNEL_TOKEN": token} if fixed and token else {})}
+    p = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", *target], env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     found, ready = [], threading.Event()
 
     def watch():
         for line in p.stdout:
-            m = re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", line)
+            if fixed and token:
+                m = "Registered tunnel connection" in line and [fixed]
+            else:
+                m = re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", line)
             if m and not found:
                 found.append(m[0])
                 ready.set()
@@ -412,8 +431,54 @@ def tunnel(port):
     threading.Thread(target=watch, daemon=True).start()
     if not ready.wait(60) or not found:
         p.terminate()
-        sys.exit("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
+        raise RuntimeError("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
+    # alamat baru dibagikan setelah benar-benar terdaftar (paling lama sekitar 1 menit)
+    host = urllib.parse.urlsplit(found[0]).hostname
+    for _ in range(30):
+        if resolves(host) is not False:
+            break
+        time.sleep(2)
     return p, found[0]
+
+
+def refresh_buttons():
+    """Perbarui tombol di pesan sambutan lama ke alamat yang aktif, tanpa mengirim pesan baru."""
+    try:
+        data = json.loads(admin.FILE.with_name("chat.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    bot = TOKEN.split(":")[0]
+    for key, message in data.items():
+        owner, _, chat = key.partition(":")
+        if owner != bot or not permitted(chat):
+            continue
+        try:
+            api("editMessageReplyMarkup", {"chat_id": chat, "message_id": message, "reply_markup": markup(chat)})
+        except Exception:
+            pass  # pesan sudah dihapus pengguna
+
+
+def guard():
+    """Pantau terowongan; jika mati, buat ulang dan perbarui tombol."""
+    global LINK, PROC
+    misses = 0
+    while True:
+        time.sleep(30)
+        state = resolves(urllib.parse.urlsplit(LINK).hostname)
+        misses = misses + 1 if state is False else 0
+        if PROC.poll() is None and misses < 3:
+            continue
+        print("  Alamat studio terputus, menyambungkan ulang...")
+        PROC.terminate()
+        try:
+            PROC, LINK = tunnel(server.PORT)
+        except RuntimeError as e:
+            print(" ", e)
+            continue
+        misses = 0
+        with GREETING:
+            refresh_buttons()
+        print("  Tersambung kembali.")
 
 
 def menu(chat):
@@ -606,6 +671,8 @@ def prepare():
             menu(chat)
         except Exception:
             pass  # pengguna belum pernah membuka bot
+    with GREETING:
+        refresh_buttons()
     admin.screen(OWNER)
     if problem:
         print("  Telegram belum siap (periksa token):", problem)
@@ -640,7 +707,7 @@ def poll():
 
 
 def main():
-    global LINK
+    global LINK, PROC
     if not (TOKEN and OWNER):
         sys.exit("Isi BOT_TOKEN dan OWNER_ID di file telegram.env")
     need = ["aapt2", "javac", "d8", "apksigner", "keytool", "cloudflared"]
@@ -653,18 +720,23 @@ def main():
                    "-keypass", "android", "-alias", "key", "-keyalg", "RSA", "-keysize", "2048",
                    "-validity", "10000", "-dname", "CN=web2apk")
     server.build = build
-    httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    httpd = server.ThreadingHTTPServer(
+        ("127.0.0.1", int(CFG.get("PORT") or (8080 if CFG.get("TUNNEL_TOKEN") else 0))), Handler)
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    proc, LINK = tunnel(server.PORT)
+    try:
+        PROC, LINK = tunnel(server.PORT)
+    except RuntimeError as e:
+        sys.exit(str(e))
     admin.SETTINGS = Settings()
     admin.start()
+    threading.Thread(target=guard, daemon=True).start()
     try:
         poll()
     except KeyboardInterrupt:
         print(f"\n\n  {admin.paint(chr(0x25a0) + ' Bot dihentikan', 210, True)}\n")
     finally:
-        proc.terminate()
+        PROC.terminate()
 
 
 if __name__ == "__main__":

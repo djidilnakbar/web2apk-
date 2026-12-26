@@ -57,7 +57,7 @@ Hentikan dengan `CTRL + C`.
 3. Jalankan `make tele`, lalu isi token dan ID saat diminta.
 4. Kirim `/start` ke bot Anda.
 
-Alamat publik dibuat otomatis melalui Cloudflare Tunnel dan berganti setiap bot dijalankan.
+Alamat publik dibuat otomatis melalui Cloudflare Tunnel dan berganti setiap bot dijalankan. Tombol di pesan sambutan lama diperbarui otomatis, dan sambungan yang mati dibuat ulang. Untuk alamat tetap, buat Named Tunnel di Cloudflare yang mengarah ke `http://127.0.0.1:8080`, lalu isi `PUBLIC_URL` dan `TUNNEL_TOKEN` di `telegram.env`.
 
 ## Konfigurasi
 
