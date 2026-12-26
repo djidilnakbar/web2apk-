@@ -765,3 +765,23 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: bingkai dan bilah bergradasi pelangi; persentase naik bertahap, termasuk saat ganti tahap dan menuju 100%.
 - File: web2apk/telegram.py
 - Belum: dicoba di HP.
+
+## Poin 129: Loading screen wajib 5 detik (26 Des 2026)
+- Permintaan: loading screen wajib 5 detik, sangat profesional.
+- Hasil: splash foto dan HTML di APK 5 detik (termasuk memudar 0,5 detik yang lebih halus). Layar loading "Menyambungkan studio" di Termux tampil minimal 5 detik (lebih lama jika sambungan belum siap).
+- Menggantikan durasi 4 detik di Poin 123. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java, web2apk/telegram.py, web2apk/ui/app.js, web2apk/ui/index.html
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 130: Efek memudar splash 0,4 detik (26 Des 2026)
+- Permintaan: efek memudar 0,4 detik, sangat profesional.
+- Hasil: memudar 0,4 detik; total splash tetap 5 detik (4,6 detik tampil penuh + 0,4 detik memudar). Menggantikan 0,5 detik di Poin 129.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 130: Efek memudar 0,3 detik (26 Des 2026)
+- Permintaan: efek memudar splash 0,3 detik, sangat profesional.
+- Hasil: splash foto dan HTML tetap total 5 detik (4,7 detik tampil + 0,3 detik memudar).
+- Menggantikan memudar 0,5 detik di Poin 129. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.

@@ -482,6 +482,9 @@ def estimate(stage, seconds):
     return int(low + (high - low) * seconds / (seconds + 12))
 
 
+LOADING_SECONDS = 5  # layar loading wajib tampil selama ini
+
+
 @contextmanager
 def loading():
     """Panel loading yang digambar ulang di tempat yang sama."""
@@ -514,6 +517,9 @@ def loading():
     ok = False
     try:
         yield
+        # tahan panel sampai genap 5 detik, termasuk meluncur ke 100% (0,02 dtk per %) dan jeda 0,8 dtk
+        rest = LOADING_SECONDS - 0.8 - (100 - shown[0]) * 0.02 - (time.time() - start)
+        time.sleep(max(rest, 0))
         ok = True
     finally:
         done.set()
@@ -525,7 +531,7 @@ def loading():
                 draw(progress_lines(0, seconds, shown[0]))
                 time.sleep(0.02)
             draw(progress_lines(0, seconds, 100, True))
-            time.sleep(0.8)
+            time.sleep(max(0.8, LOADING_SECONDS - (time.time() - start)))
         print("\n" * 9 + "\033[?25h", end="", flush=True)
 
 
