@@ -184,3 +184,8 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Aktifkan sekali: `make && source ~/.bashrc`
 - File: menu.sh, README.md
 - Belum: dicoba di Termux.
+
+## Poin 33: Tampilan menu perintah (26 Des 2026)
+- Permintaan: tampilkan mw = make web, mt = make tele, mu = make update, sangat profesional.
+- Hasil: menu berjudul WEB KE APK, tiga baris sejajar (singkatan, perintah asli, keterangan).
+- File: menu.sh

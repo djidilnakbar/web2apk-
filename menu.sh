@@ -11,7 +11,14 @@ for pair in mw:web mt:tele mu:update; do
     "${pair%:*}" "$DIR" "${pair#*:}" >> "$RC"
 done
 
-printf '\n  Web ke APK - pilih salah satu:\n\n'
-printf '    mw   Buka di Chrome\n'
-printf '    mt   Jalankan bot Telegram\n'
-printf '    mu   Perbarui aplikasi\n\n'
+# Warna hanya dipakai di terminal
+B="" G="" D="" R=""
+if [ -t 1 ]; then B=$'\e[1m' G=$'\e[32m' D=$'\e[2m' R=$'\e[0m'; fi
+row() { printf '  %s%-4s%s%s%-13s%s: %s\n' "$G$B" "$1" "$R" "$D" "$2" "$R" "$3"; }
+line='  ------------------------------------'
+
+printf '\n  %sWEB KE APK%s\n%s\n' "$B" "$R" "$line"
+row mw "make web" "Buka di Chrome"
+row mt "make tele" "Bot Telegram"
+row mu "make update" "Perbarui"
+printf '%s\n\n' "$line"
