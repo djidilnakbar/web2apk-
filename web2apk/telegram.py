@@ -453,20 +453,28 @@ def tips():
     print("\n".join(boxed(rows)), flush=True)
 
 
-def progress_lines(tick, seconds):
-    """Panel loading: daftar tahap, garis berkilau, dan waktu."""
-    now = STAGES.index(STAGE[0])
+def progress_lines(tick, seconds, shown=0, done=False):
+    """Panel loading: daftar tahap, bilah kemajuan, persentase, dan waktu."""
+    now = len(STAGES) if done else STAGES.index(STAGE[0])
     rows = []
     for i, name in enumerate(STAGES):
         mark, color = (("\u2713", 114) if i < now else
-                       (("\u25c6", "\u25c7")[tick // 4 % 2], 220) if i == now else ("\u25c7", 242))
-        rows.append((len(name) + 3, f" {admin.paint(mark, color, True)} "
-                     f"{admin.paint(name, 255 if i == now else 245, i == now)}"))
-    pos = tick % 30
-    bar = "".join(admin.paint("\u2501", (230, 222, 220, 179, 178, 136)[pos - n]) if 0 <= pos - n < 6
-                  else admin.paint("\u2501", 238) for n in range(21))
-    rows.append((31, f" {bar} {admin.paint(f'{seconds:>2} detik', 179)}"))
+                       (chr((0x280B, 0x2819, 0x2839, 0x2838, 0x283C, 0x2834, 0x2826, 0x2827)[tick % 8]), 220)
+                       if i == now else ("\u00b7", 242))
+        note = "selesai" if i < now else "proses" if i == now else "menunggu"
+        rows.append((31, f" {admin.paint(mark, color, True)} {admin.paint(f'{name:<20}', 255 if i == now else 250, i == now)}"
+                     f"{admin.paint(f'{note:>8}', color)}"))
+    full = shown * 25 // 100
+    bar = admin.paint("\u2588" * full, 178) + admin.paint("\u2591" * (25 - full), 238)
+    rows += [(0, ""), (31, f" {bar} {admin.paint(f'{shown:>3}%', 230, True)}"),
+             (31, f" {admin.paint(f'Waktu berjalan {seconds:>9} detik', 245)}")]
     return boxed(rows)
+
+
+def estimate(stage, seconds):
+    """Perkiraan persen: tahap 1 mendekati 60, tahap 2 mendekati 95; 100 hanya saat selesai."""
+    low, high = ((0, 60), (60, 95))[stage]
+    return int(low + (high - low) * seconds / (seconds + 12))
 
 
 @contextmanager
@@ -476,23 +484,35 @@ def loading():
         yield
         return
     done = threading.Event()
+    start = time.time()
+
+    def draw(lines):
+        print("\r" + "\n".join(lines) + f"\033[{len(lines) - 1}A\r", end="", flush=True)
 
     def spin():
-        start, i = time.time(), 0
+        tick = shown = stage = 0
+        since = start
         while not done.wait(0.1):
-            lines = progress_lines(i, int(time.time() - start))
-            print("\r" + "\n".join(lines) + f"\033[{len(lines) - 1}A\r", end="", flush=True)
-            i += 1
+            if STAGES.index(STAGE[0]) != stage:
+                stage, since = STAGES.index(STAGE[0]), time.time()
+            shown = max(shown, estimate(stage, time.time() - since))
+            draw(progress_lines(tick, int(time.time() - start), shown))
+            tick += 1
 
     print("\033[?25l", end="")  # kursor disembunyikan
     worker = threading.Thread(target=spin, daemon=True)
     worker.start()
+    ok = False
     try:
         yield
+        ok = True
     finally:
         done.set()
         worker.join()
-        print("\n" * 6 + "\033[?25h", end="", flush=True)
+        if ok:  # tampilkan 100% sejenak sebelum layar utama
+            draw(progress_lines(0, int(time.time() - start), 100, True))
+            time.sleep(0.8)
+        print("\n" * 9 + "\033[?25h", end="", flush=True)
 
 
 def tunnel(port):
