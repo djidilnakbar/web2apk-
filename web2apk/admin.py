@@ -18,6 +18,72 @@ def users():
         return {}
 
 
+UNITS = {"menit": 60, "jam": 3600, "hari": 86400, "bulan": 2592000}  # 1 bulan = 30 hari
+
+
+def expiry():
+    """Batas masa aktif tiap pengguna. Yang tidak tercatat berarti permanen."""
+    try:
+        return json.loads(FILE.with_name("expiry.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def set_expiry(uid, until):
+    """until=None berarti permanen."""
+    data = expiry()
+    data.pop(uid, None)
+    if until is not None:
+        data[uid] = int(until)
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FILE.with_name("expiry.tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    tmp.replace(FILE.with_name("expiry.json"))
+
+
+def expired(uid):
+    try:
+        until = expiry().get(uid)
+    except (OSError, ValueError):
+        return True  # berkas rusak: akses ditahan, bukan dibuka
+    return until is not None and until <= time.time()
+
+
+def seconds(amount, unit):
+    """Lama waktu dalam detik, atau 0 jika isian tidak valid."""
+    if not re.fullmatch(r"[0-9]{1,4}", amount) or unit not in UNITS:
+        return 0
+    return int(amount) * UNITS[unit]
+
+
+def extend(uid, extra):
+    """Masih aktif: ditambahkan ke sisa waktu. Habis atau permanen: dihitung dari sekarang."""
+    set_expiry(uid, max(expiry().get(uid) or 0, time.time()) + extra)
+
+
+def date(stamp):
+    return time.strftime("%d-%m-%Y, %H:%M", time.localtime(stamp))
+
+
+def remaining(left):
+    minutes = max(1, int(-(-left // 60)))
+    days, rest = divmod(minutes, 1440)
+    hours, minutes = divmod(rest, 60)
+    parts = [(days, "hari"), (hours, "jam"), (minutes, "menit")]
+    return " ".join(f"{n} {u}" for n, u in parts if n) if days == 0 else f"{days} hari {hours} jam"
+
+
+def status(uid):
+    """(kelas warna, teks ringkas)"""
+    until = expiry().get(uid)
+    if until is None:
+        return "ok", "Permanen"
+    left = until - time.time()
+    if left <= 0:
+        return "bad", "Waktu habis"
+    return ("warn" if left < 86400 else "ok"), "Sisa " + remaining(left)
+
+
 def save(data):
     FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = FILE.with_suffix(".tmp")
@@ -78,7 +144,15 @@ input[readonly]{caret-color:transparent}.field:has(input[readonly]){border-color
 #ubah.cancel{background:rgba(240,138,149,.1);border:1px solid rgba(240,138,149,.5);color:#f08a95}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
-@keyframes toast{from{opacity:0;translate:0 -6px}}"""
+@keyframes toast{from{opacity:0;translate:0 -6px}}
+.who small.ok,.info b.ok{color:var(--ok)}.who small.warn,.info b.warn{color:var(--gold)}.who small.bad,.info b.bad{color:var(--bad)}
+.who small.tag{display:block;font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.chips button,.ghost{background:#1a2031;border:1px solid var(--line);color:var(--gold);padding:12px 4px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit}
+.gap{margin-top:10px}.del.wide{width:100%;height:46px;margin-top:10px}
+.hint{font-size:12px;color:var(--mute);margin-bottom:12px}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
 const f=document.getElementById('bot'),inputs=[...f.querySelectorAll('input:not([type=hidden])')],token=inputs[0];
@@ -93,7 +167,7 @@ else{f.reset();lock(true);set('Edit Perubahan','button','')}})}
 const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.del');
-if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent='Hapus?';
+if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent=b.dataset.ask||'Hapus?';
 const old=b.dataset.icon;setTimeout(()=>{b.classList.remove('arm');b.innerHTML=old},3000)});
 document.querySelectorAll('.del').forEach(b=>b.dataset.icon=b.innerHTML);
 const s=document.getElementById('cari');if(s)s.addEventListener('input',()=>{let n=0;
@@ -101,6 +175,7 @@ document.querySelectorAll('.user').forEach(r=>{r.hidden=!r.dataset.q.includes(s.
 document.getElementById('nihil').hidden=n>0})"""
 
 ICONS = {
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
     "home": '<path d="m3 11 9-7.5 9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
     "shield": '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
     "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.7 3-5.5 6.5-5.5s6 1.8 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
@@ -117,7 +192,7 @@ ICONS = {
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
         "users": ("Pengguna", "users"), "account": ("Info", "user")}
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
-         "settings": "Pengaturan bot disimpan.", "history": "Riwayat dihapus"}
+         "settings": "Pengaturan bot disimpan.", "history": "Riwayat dihapus", "time": "Masa aktif diperbarui"}
 
 
 def icon(name):
@@ -208,6 +283,35 @@ def apk_row(item, names, uid="", ready=False):
             f'{time.strftime("%d-%m-%Y, %H:%M", time.localtime(item["time"]))}{"" if ready else "<br>Berkas tidak tersedia"}</small></div>{get}{delete_form(repr(item["time"]), uid=uid)}</div>')
 
 
+def unit_select(selected="hari", permanent=False):
+    options = (["permanen"] if permanent else []) + list(UNITS)
+    items = "".join(f'<option value="{u}"{" selected" if u == selected else ""}>{u.title()}</option>' for u in options)
+    return f'<label>Satuan<select name="unit">{items}</select></label>'
+
+
+def time_card(uid):
+    until = expiry().get(uid)
+    kind, text = status(uid)
+    end = "Tidak dibatasi" if until is None else date(until)
+    hidden = f'<input type="hidden" name="id" value="{uid}">'
+    hint = ("Waktu ditambahkan ke sisa masa aktif." if until and until > time.time()
+            else "Waktu dihitung mulai sekarang.")
+    chips = "".join(f'<button name="quick" value="{v}">+{v} hari</button>' for v in (1, 7, 30, 90))
+    stop = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="end">'
+            '<button class="del wide" data-ask="Yakin akhiri?">Akhiri akses sekarang</button></form>'
+            if kind != "bad" else "")
+    keep = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="forever">'
+            '<button class="ghost gap">Jadikan permanen</button></form>' if until is not None else "")
+    return (f'<section class="card"><h2>{icon("clock")}Masa aktif</h2>'
+            f'<div class="info"><span>Status</span><b class="{kind}">{text}</b></div>'
+            f'<div class="info"><span>Berakhir</span><b>{end}</b></div>'
+            f'<form method="post" action="/time">{hidden}<div class="chips">{chips}</div></form>'
+            f'<p class="hint">{hint}</p>'
+            f'<form method="post" action="/time">{hidden}<div class="two">'
+            + field("Jumlah", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" placeholder="0" required')
+            + unit_select() + f'</div><button>{icon("ok")}Tambah waktu</button></form>{keep}{stop}</section>')
+
+
 def user_row(uid, name, count, removable=True):
     label = name or "Tanpa nama"
     key = html.escape(f"{label} {uid}".lower())
@@ -215,7 +319,8 @@ def user_row(uid, name, count, removable=True):
     button = (f'<form method="post" action="/remove"><input type="hidden" name="id" value="{safe}">'
               f'<button class="del" aria-label="Hapus akses">{icon("trash")}</button></form>') if removable else ""
     return (f'<div class="user" data-q="{key}"><a class="open" href="/?tab=apk&uid={safe}"><div class="ava">{html.escape(label[0].upper())}</div>'
-            f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe} &middot; {count} APK</small></div>'
+            f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe} &middot; {count} APK</small>'
+            f'<small class="tag {status(uid)[0]}">{status(uid)[1]}</small></div>'
             f'<span class="go">&rsaquo;</span></a>{button}</div>')
 
 
@@ -232,7 +337,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     empty = '<p class="empty">Belum ada pengguna</p>'
     if tab == "home":
         recent = "".join(user_row(u, n, counts[u], False) for u, n in list(data.items())[::-1][:3])
-        body = (f'<div class="stats"><div class="stat">{icon("users")}<b>{len(data)}</b><span>Pengguna diizinkan</span></div>'
+        body = (f'<div class="stats"><div class="stat">{icon("users")}<b>{sum(not expired(u) for u in data)}</b><span>Pengguna aktif</span></div>'
                 f'<a class="stat" href="/?tab=apk">{icon("box")}<b>{len(builds)}</b><span>APK dibuat &rsaquo;</span></a></div>'
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
@@ -246,6 +351,8 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         person = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
                   f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div></div>'
                   '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') if uid else ""
+        if uid in data:
+            person += time_card(uid)
         body = (person + f'<div class="stats"><div class="stat">{icon("box")}<b>{len(builds)}</b><span>Total APK</span></div>'
                 f'<div class="stat">{icon("ok")}<b>{today_count}</b><span>Hari ini</span></div></div>'
                 f'<section class="card"><h2>{icon("box")}Riwayat APK</h2>'
@@ -261,6 +368,9 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         body = (f'<form class="card" method="post" action="/add"><h2>{icon("add")}Tambah pengguna</h2>'
                 + field("ID Telegram", "id", 'name="id" inputmode="numeric" pattern="[0-9]{5,15}" placeholder="Contoh: 123456789" required')
                 + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
+                + '<div class="two">'
+                + field("Masa aktif", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" value="30"')
+                + unit_select(permanent=True) + '</div>'
                 + f'<button>{icon("ok")}Beri akses</button></form>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
         body = (f'<form class="card" id="bot" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
@@ -285,7 +395,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
         corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "APK Pengguna" if uid else "Riwayat APK" if tab == "apk" else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Detail Pengguna" if uid else "Riwayat APK" if tab == "apk" else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
         f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
@@ -338,6 +448,23 @@ class Admin(BaseHTTPRequestHandler):
         self.reply(panel_view(msg, "ok", tab, q.get("from", ["home"])[0],
                               q.get("uid", [""])[0]))
 
+    def change_time(self, uid, q):
+        with lock:
+            if uid not in users():
+                return self.reply(panel_view("Pengguna tidak ditemukan", tab="users"), 404)
+            action = q.get("do", "")
+            if action == "forever":
+                set_expiry(uid, None)
+            elif action == "end":
+                set_expiry(uid, time.time())
+            else:
+                extra = (seconds(q["quick"], "hari") if "quick" in q
+                         else seconds(q.get("amount", ""), q.get("unit", "")))
+                if not extra:
+                    return self.reply(panel_view("Jumlah waktu harus lebih dari 0", tab="apk", uid=uid), 400)
+                extend(uid, extra)
+        self.reply(code=303, to=f"/?tab=apk&uid={uid}&ok=time")
+
     def do_POST(self):
         origin = self.headers.get("Origin")
         if not self.host_ok() or (origin and origin != "http://" + self.headers["Host"]):
@@ -360,13 +487,25 @@ class Admin(BaseHTTPRequestHandler):
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
+        if self.path == "/time":
+            return self.change_time(uid, q)
         with lock:
             data = users()
             if self.path == "/add":
-                data[uid] = q.get("name", "")[:40]
+                unit = q.get("unit", "permanen")
+                extra = seconds(q.get("amount", ""), unit)
+                if unit != "permanen" and not extra:
+                    return self.reply(panel_view("Isi lama masa aktif", tab="add"), 400)
+                # waktu disimpan dulu, agar akses tidak sempat terbuka tanpa batas
+                set_expiry(uid, None if unit == "permanen" else time.time() + extra)
+                data[uid] = q.get("name", "")[:40] or data.get(uid, "")
+                save(data)
             elif self.path == "/remove":
                 data.pop(uid, None)
-            save(data)
+                save(data)
+                set_expiry(uid, None)
+            else:
+                return self.reply(code=404)
         self.reply(code=303, to="/?tab=users&ok=" + self.path[1:])
 
 

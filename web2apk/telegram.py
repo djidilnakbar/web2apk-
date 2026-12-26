@@ -17,12 +17,21 @@ LAST = {}                   # APK terakhir tiap pengguna
 
 
 def permitted(uid):
-    return uid == OWNER or uid in admin.users()
+    return uid == OWNER or (uid in admin.users() and not admin.expired(uid))
 
 
 def ticket(uid):
     """Kunci pribadi tiap pengguna."""
     return uid + "." + hmac.new(KEY.encode(), uid.encode(), hashlib.sha256).hexdigest()
+
+
+def ended(uid):
+    """Terdaftar, tetapi masa aktifnya sudah habis."""
+    return uid != OWNER and uid in admin.users() and admin.expired(uid)
+
+
+def until_of(uid):
+    return None if uid == OWNER else admin.expiry().get(uid)
 
 
 def valid(value):
@@ -123,7 +132,11 @@ class Handler(server.Handler):
         if u.path == "/" and valid(k):
             self.uid, self.cookie, self.path = valid(k), True, "/"
         elif not self.allowed():
-            return self.send(403, "text/html; charset=utf-8", denied_page())
+            got = SimpleCookie(self.headers.get("Cookie", "")).get("w2a")
+            value = got.value if got else k
+            uid = value.split(".")[0]
+            mine = secrets.compare_digest(value.encode(), ticket(uid).encode())
+            return self.send(403, "text/html; charset=utf-8", denied_page(mine and ended(uid)))
         if u.path == "/akses":  # tanpa akses sudah dibalas 403 di atas
             return self.send(200, "text/plain", b"ok")
         if u.path.startswith("/apk/") and not u.path.startswith(f"/apk/u{self.uid}."):
@@ -197,8 +210,39 @@ Silakan hubungi Admin untuk mengajukan akses.
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
+EXPIRED = """<b>MASA AKTIF ANDA TELAH BERAKHIR</b>
 
-def denied_page():
+Silakan hubungi Admin untuk memperpanjang akses.
+
+<b>ID Telegram Anda</b>
+<code>{}</code>
+
+<b>Admin</b>
+@""" + ADMIN
+
+SHOWN = {}  # batas waktu yang sedang tampil di tiap pesan sambutan
+
+
+def welcome_text(chat):
+    until = until_of(chat)
+    line = "Permanen" if until is None else f"Sampai {admin.date(until)}"
+    return f"{WELCOME}\n\n<b>Masa aktif:</b> {line}"
+
+
+def denied_text(chat):
+    return (EXPIRED if ended(chat) else DENIED).format(chat)
+
+
+def denied_page(expired=False):
+    page = _denied_page()
+    if expired:
+        page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Masa Aktif<br>Telah Berakhir")
+                .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
+                         b"Hubungi Admin untuk memperpanjang akses Anda."))
+    return page
+
+
+def _denied_page():
     """Halaman web untuk pengunjung tanpa akses: kartu memenuhi layar, ikon SVG."""
     return """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07090f">
@@ -245,9 +289,9 @@ def welcome(chat):
     keyboard = markup(chat)
     if BANNER.is_file():
         return upload("sendPhoto", "photo", BANNER, "image/jpeg",
-               {"caption": WELCOME, "parse_mode": "HTML", "reply_markup": json.dumps(keyboard)}, chat)
+               {"caption": welcome_text(chat), "parse_mode": "HTML", "reply_markup": json.dumps(keyboard)}, chat)
     # tanpa gambar, bot tetap membalas
-    return api("sendMessage", {"chat_id": chat, "text": WELCOME, "parse_mode": "HTML", "reply_markup": keyboard})
+    return api("sendMessage", {"chat_id": chat, "text": welcome_text(chat), "parse_mode": "HTML", "reply_markup": keyboard})
 
 
 def apk_caption(path, info):
@@ -402,9 +446,9 @@ def sent_messages():
 def swap(chat, message, allowed):
     """Ubah pesan yang sudah ada menjadi sambutan atau penolakan."""
     if allowed:
-        image, mime, caption, keyboard = BANNER, "image/jpeg", WELCOME, markup(chat)
+        image, mime, caption, keyboard = BANNER, "image/jpeg", welcome_text(chat), markup(chat)
     else:
-        image, mime, caption = ASSETS / "denied.png", "image/png", DENIED.format(chat)
+        image, mime, caption = ASSETS / "denied.png", "image/png", denied_text(chat)
         keyboard = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
     media = {"type": "photo", "media": "attach://image", "caption": caption, "parse_mode": "HTML"}
     upload("editMessageMedia", "image", image, mime,
@@ -423,10 +467,13 @@ def sync_access():
                 continue
             allowed = bool(permitted(chat))
             locked = waiting().get(key) == message  # pesan sedang menampilkan penolakan
-            if allowed != locked:  # tampilan sudah sesuai
+            until = until_of(chat)
+            renewed = allowed and not locked and SHOWN.setdefault(key, until) != until
+            if allowed != locked and not renewed:  # tampilan sudah sesuai
                 continue
             try:
                 swap(chat, message, allowed)
+                SHOWN[key] = until
                 waiting(chat, None if allowed else message)
             except urllib.error.HTTPError as e:
                 if e.code == 400:
@@ -434,6 +481,7 @@ def sync_access():
                     if allowed and not same:  # pesan lama sudah dihapus: kirim sambutan baru
                         greet(chat)
                     else:  # sudah sesuai, atau pesan sudah dihapus: cukup dicatat
+                        SHOWN[key] = until
                         waiting(chat, None if allowed else message)
                 elif e.code == 403:  # bot diblokir pengguna
                     waiting(chat, None if allowed else message)
@@ -465,7 +513,7 @@ def greet(chat, command=None):
         menu(chat)
         sent = welcome(chat)
     else:
-        text = DENIED.format(chat)
+        text = denied_text(chat)
         contact = {"inline_keyboard": [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]}
         image = ASSETS / "denied.png"
         if image.is_file():
@@ -473,6 +521,7 @@ def greet(chat, command=None):
         else:  # tanpa gambar, bot tetap membalas
             sent = api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML", "reply_markup": contact})
     keep_one(chat, sent, command)
+    SHOWN[f"{TOKEN.split(':')[0]}:{chat}"] = until_of(chat)
     waiting(chat, None if permitted(chat) else sent["message_id"])
 
 

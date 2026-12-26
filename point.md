@@ -267,3 +267,13 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Pesan yang diubah adalah balasan /start terakhir; tidak ada pesan baru.
 - File: web2apk/telegram.py
 - Sudah diuji di Telegram tiruan. Belum: dicoba dengan bot asli.
+
+## Poin 49: Masa aktif per ID pengguna (26 Des 2026)
+- Permintaan: tiap ID bisa diatur waktunya; habis = akses hilang otomatis; bisa diberi waktu lagi; sangat profesional.
+- Tambah pengguna: isi masa aktif (menit/jam/hari/bulan = 30 hari, atau permanen). Bawaan 30 hari.
+- Detail pengguna: status, tanggal berakhir, tombol +1/+7/+30/+90 hari, tambah manual, jadikan permanen, akhiri sekarang.
+- Masih aktif: waktu ditambah ke sisa. Sudah habis atau permanen: dihitung dari sekarang.
+- Habis: pesan bot dan halaman studio berubah otomatis menjadi "Masa aktif berakhir"; diperpanjang = terbuka lagi.
+- Pemilik selalu permanen. Pengguna lama tetap permanen sampai diatur. Data: ~/web2apk/expiry.json.
+- File: web2apk/admin.py, web2apk/telegram.py
+- Sudah diuji dengan Telegram tiruan. Belum: dicoba dengan bot asli di HP.
