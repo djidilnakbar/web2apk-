@@ -1,5 +1,5 @@
 """Panel admin lokal. Hanya bisa dibuka di HP ini, tidak ikut ke terowongan internet."""
-import html, json, re, threading, time, urllib.parse
+import base64, html, json, re, sys, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -175,11 +175,10 @@ select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}
 select:focus{outline:0;border-color:var(--gold)}
 label.off .field{position:relative;border-color:#d8b56a66;background:linear-gradient(110deg,#d8b56a1f,#d8b56a0a);color:var(--gold)}
-label.off .field>svg:not(.inf):not(.lock),label.off input{visibility:hidden}
+label.off .field>svg:not(.inf),label.off input{visibility:hidden}
 .field .inf{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;stroke-width:1.7}
 label.off .field .inf{display:block}
-.field .lock{display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;opacity:.75}
-label.off .field>svg:first-child{display:none}label.off .field .lock{display:block}
+label.off .field>svg:first-child{display:none}
 label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;background:var(--field);border:1px solid var(--line);border-radius:15px}
 .seg a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:11px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
@@ -361,8 +360,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
                 + '<div class="two">'
                 + field("Masa aktif", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" value="30"',
-                        '<svg class="inf" viewBox="0 0 24 24" role="img" aria-label="Tanpa batas"><path d="M12 12c-2-2.7-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.3 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.3-5.5-4z"/></svg>'
-                        '<svg class="lock" viewBox="0 0 24 24" role="img" aria-label="Terkunci"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
+                        '<svg class="inf" viewBox="0 0 24 24" role="img" aria-label="Tanpa batas"><path d="M12 12c-2-2.7-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.3 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.3-5.5-4z"/></svg>')
                 + unit_select(permanent=True) + '</div>'
                 + f'<button>{icon("ok")}Beri akses</button></form>')
     elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
@@ -496,9 +494,21 @@ class Admin(BaseHTTPRequestHandler):
         self.reply(code=303, to="/?tab=users&ok=" + self.path[1:])
 
 
+def copy(text):
+    """Salin ke papan klip HP lewat urutan OSC 52 (didukung Termux, tanpa paket tambahan)."""
+    if not sys.stdout.isatty():
+        return False
+    data = base64.b64encode(text.encode()).decode()
+    print(f"\033]52;c;{data}\a", end="", flush=True)
+    return True
+
+
 def start():
     global PORT
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Admin)
     PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    print(f"  Panel admin: http://localhost:{PORT}")
+    url = f"http://localhost:{PORT}"
+    print(f"\n  Panel admin: {url}")
+    if copy(url):
+        print("  \033[32m\u2713 Tautan otomatis tersalin\033[0m")

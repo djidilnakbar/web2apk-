@@ -336,3 +336,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: kolom ∞ tidak merespons ketukan dan diberi ikon gembok kecil di kanan. Gembok hilang saat Satuan diganti.
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 59: Tautan panel admin tersalin otomatis (26 Des 2026)
+- Permintaan: link localhost tersalin otomatis, sangat profesional.
+- Hasil: saat `make tele` (mt), alamat panel langsung masuk papan klip dan tampil "✓ Tautan otomatis tersalin". Tanpa paket tambahan (OSC 52).
+- File: web2apk/admin.py
+- Belum: dicoba di Termux.
+
+## Poin 60: Ikon gembok dihapus (26 Des 2026)
+- Permintaan: hilangkan logo gembok, sangat profesional.
+- Hasil: kolom Permanen hanya menampilkan ∞ di tengah; tetap terkunci.
+- File: web2apk/admin.py (mengganti sebagian Poin 58)
+- Dari screenshot HP: tampilan sub-tab dan ∞ sudah berjalan di HP.
