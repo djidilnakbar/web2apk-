@@ -117,7 +117,7 @@ class Handler(server.Handler):
         if u.path == "/" and valid(k):
             self.uid, self.cookie, self.path = valid(k), True, "/"
         elif not self.allowed():
-            return self.send(403, "text/plain", b"forbidden")
+            return self.send(403, "text/html; charset=utf-8", denied_page())
         if u.path.startswith("/apk/") and not u.path.startswith(f"/apk/u{self.uid}."):
             return self.send(403, "text/plain", b"forbidden")
         if u.path == "/check" and self.uid != OWNER:
@@ -175,14 +175,25 @@ APK bertanda tangan digital</blockquote>
 
 <i>Akses terbatas untuk pengguna terdaftar.</i>"""
 
-DENIED = """<b>AKSES BELUM TERSEDIA</b>
+DENIED = """<b>ANDA TIDAK MEMILIKI AKSES</b>
 
-Layanan ini hanya untuk pengguna terdaftar.
+Silakan hubungi Admin untuk mengajukan akses.
 
 <b>ID Telegram Anda</b>
-<code>{}</code>
+<code>{}</code>"""
 
-Kirimkan ID tersebut kepada pengelola bot untuk mengajukan akses, lalu tekan /start kembali."""
+ASSETS = Path(__file__).resolve().parent / "assets"
+
+
+def denied_page():
+    """Halaman web untuk pengunjung tanpa akses, dengan gambar SVG di dalamnya."""
+    svg = (ASSETS / "denied.svg").read_text(encoding="utf-8")
+    svg = svg.replace('width="1280" height="720"', 'width="100%"', 1)
+    return ('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>Akses ditolak</title><style>body{margin:0;min-height:100vh;display:grid;'
+            'place-items:center;background:#0b0e17}svg{max-width:720px}</style></head>'
+            f'<body>{svg}</body></html>').encode()
 
 
 def welcome(chat):
@@ -254,7 +265,12 @@ def greet(chat):
         menu(chat)
         welcome(chat)
     else:
-        api("sendMessage", {"chat_id": chat, "text": DENIED.format(chat), "parse_mode": "HTML"})
+        text = DENIED.format(chat)
+        image = ASSETS / "denied.png"
+        if image.is_file():
+            upload("sendPhoto", "photo", image, "image/png", {"caption": text, "parse_mode": "HTML"}, chat)
+        else:  # tanpa gambar, bot tetap membalas
+            api("sendMessage", {"chat_id": chat, "text": text, "parse_mode": "HTML"})
 
 
 def profile():

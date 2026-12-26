@@ -1,0 +1,85 @@
+# Catatan Diskusi: web2apk
+
+Cara lanjut di akun lain: unggah zip ini (sudah ada di dalam web2apk-lengkap.zip), lalu tulis "lanjutkan diskusi dari point.md".
+
+Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
+
+## Poin 1: Menu setelah git clone (26 Des 2026)
+- Permintaan: setelah clone jangan langsung jalan, ada 3 pilihan.
+- Hasil:
+  - `make` : hanya menampilkan pilihan
+  - `make web` : versi web lokal, dibuka di Chrome
+  - `make tele` : bot Telegram dan panel admin
+  - `make update` : perbarui aplikasi
+- Perubahan arti: `make web` dulu = bot Telegram; `make run` dan `make install` diganti `make web` dan `make update`.
+- File diubah: Makefile, README.md, install.sh, web2apk/telegram.py
+- Belum: diunggah ke GitHub dan dicoba di Termux.
+
+## Poin 2: Panel admin tanpa password (26 Des 2026)
+- Permintaan: hapus password panel admin.
+- Hasil: http://localhost:8090 langsung terbuka, tanpa login. Tetap hanya bisa diakses dari HP itu sendiri.
+- `make password` diganti `make edit` (ubah token/ID).
+- Catatan: aplikasi lain di HP yang sama bisa membuka panel ini.
+- Belum: dicoba di Termux.
+
+## Poin 3: Port panel admin acak (26 Des 2026)
+- Permintaan: port acak seperti versi web.
+- Hasil: port 8090 dihapus; alamat panel tampil di Termux setiap `make tele` dan berubah tiap dijalankan.
+- Belum: dicoba di Termux.
+
+## Poin 4: Bot Telegram hanya membalas /start, teks profesional (26 Des 2026)
+- Permintaan: bot jangan kirim teks otomatis, harus /start; tampilan sangat profesional.
+- Hasil:
+  - Tidak ada pesan otomatis saat bot dinyalakan
+  - Hanya /start yang dibalas; chat lain diabaikan
+  - Pesan yang masuk saat bot mati dibuang
+  - Teks sambutan dan "akses belum tersedia" ditulis ulang
+  - Ditambah menu perintah /start dan deskripsi bot
+- File diubah: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.
+
+## Poin 5: Menu muncul setelah make update (26 Des 2026)
+- Permintaan: selesai `make update` langsung tampil menu seperti ketik `make`.
+- Hasil: menu dipindah ke menu.sh, dipakai oleh `make` dan di akhir `make update`. Hasil pembaruan tetap terlihat di atas menu.
+- File: menu.sh (baru), Makefile, install.sh
+- Belum: dicoba di Termux.
+
+## Poin 6: Layar bersih setelah update (26 Des 2026)
+- Permintaan: selesai update, layar di-clear dan hanya muncul menu.
+- Hasil: berhasil = layar bersih, hanya menu. Gagal = pesan tetap terlihat.
+- File: update.sh, install.sh, .gitignore
+- Temuan dari screenshot: pembaruan GitHub dibatalkan karena ada perubahan lokal (folder ~/web2apk-).
+- Cara beres: unggah file terbaru ke GitHub, lalu `git fetch && git reset --hard @{upstream}` (membuang perubahan lokal).
+- Belum: dipastikan berhasil di Termux.
+
+## Poin 7: Folder web2apk-cadangan (26 Des 2026)
+- Pertanyaan: kenapa update membuat folder cadangan.
+- Jawaban: dibuat otomatis setiap ada web2apk-lengkap.zip baru di folder Download, sebelum file ditimpa.
+- Aman dihapus: `rm -rf ~/web2apk-cadangan-*`. Jangan hapus `~/web2apk` (kunci APK dan daftar pengguna).
+- Belum diputuskan: cadangan tetap dibuat, disimpan satu saja, atau dimatikan.
+
+## Poin 8: make update mengikuti repo GitHub (26 Des 2026)
+- Permintaan: ubah di repo, lalu `make update` di Termux otomatis sama.
+- Hasil: isi folder disamakan dengan repo. Perubahan di HP disimpan di `git stash`. telegram.env aman.
+- Zip dari folder Download tidak lagi dipasang, jadi folder web2apk-cadangan tidak dibuat lagi (menjawab Poin 7).
+- Sekali saja: unggah file terbaru ke GitHub, lalu `git fetch && git reset --hard @{upstream}`.
+- File: update.sh, Makefile, README.md
+
+## Poin 9: Ganti token bot dan ID (26 Des 2026)
+- Cara: `make edit`, ubah BOT_TOKEN dan OWNER_ID, simpan (CTRL+O, Enter, CTRL+X), lalu `make tele`.
+
+## Poin 10: Ganti token dan ID dari panel admin (26 Des 2026)
+- Permintaan: token bot dan ID bisa diubah di panel admin, tampilan profesional.
+- Hasil: tab Pengaturan. Token disamarkan, kosongkan jika tidak diganti, dicek ke Telegram sebelum disimpan, aktif sekitar 1 menit tanpa restart.
+- Catatan: panel tanpa password, jadi aplikasi lain di HP yang sama bisa mengubahnya.
+- File: web2apk/admin.py, web2apk/telegram.py, README.md, .gitignore
+- Belum: dicoba dengan bot asli.
+
+## Poin 11: Tampilan "tidak memiliki akses" (26 Des 2026)
+- Permintaan: teks sangat profesional dan rapi, tanpa emoticon, wajib SVG.
+- Hasil: desain SVG (perisai dan gembok). Di bot dikirim sebagai gambar PNG (Telegram tidak menampilkan SVG) beserta ID pengguna. Di web, SVG tampil langsung.
+- File: web2apk/assets/denied.svg, denied.png, web2apk/telegram.py
+- Belum: dicoba dengan bot asli.
+
+## Poin 12: Jadikan satu zip (26 Des 2026)
+- Hasil: proyek dan point.md digabung dalam web2apk-lengkap.zip. Saat pindah akun cukup unggah zip ini.
