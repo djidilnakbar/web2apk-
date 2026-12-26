@@ -240,3 +240,14 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tiap riwayat punya tombol hapus, ditambah "Hapus semua riwayat"; keduanya perlu ketukan kedua ("Hapus?").
 - Jumlah APK ikut berkurang. Berkas APK di chat dan di HP tidak dihapus.
 - File: web2apk/admin.py
+
+## Poin 44: Lihat APK per ID pengguna (26 Des 2026)
+- Hasil: ketuk pengguna (di Beranda atau Pengguna) untuk melihat APK miliknya: nama, ID, total, hari ini, dan daftar APK.
+- Hapus di halaman ini hanya menghapus riwayat milik pengguna tersebut.
+- File: web2apk/admin.py
+
+## Poin 45: Admin bisa unduh APK buatan pengguna (26 Des 2026)
+- Hasil: tombol unduh di Riwayat APK dan halaman APK per pengguna.
+- Versi lama yang ditimpa (ID paket sama) tertulis "Berkas tidak tersedia".
+- Jika unduhan tidak jalan di browser Telegram, buka alamat panel di Chrome.
+- File: web2apk/admin.py

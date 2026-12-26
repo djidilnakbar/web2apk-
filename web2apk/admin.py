@@ -54,6 +54,9 @@ button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(-
 .who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{color:var(--mute);font-size:12px}
 .del{width:40px;height:40px;padding:0;flex:none;background:none;border:1px solid #4a2a36;color:var(--bad)}
+.open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.go{color:var(--mute);font-size:22px}.user.solo{border:0;padding-top:0}
+.get{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:var(--grad);color:#171206}
 .del.all{width:100%;height:44px;margin-top:6px;font-size:14px}
 .del.arm:not(.all){width:auto}.del.arm{padding:0 12px;background:var(--bad);color:#210a0e;font-size:13px}
 .note{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;border:1px solid}
@@ -107,6 +110,7 @@ ICONS = {
     "box": '<path d="m12 3 8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/>',
     "search": '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
     "trash": '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+    "down": '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
     "ok": '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.700 2.700L16 9.500"/>',
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
@@ -146,7 +150,7 @@ def history():
         # belum ada catatan: ambil dari berkas APK yang sudah ada
         files = sorted(server.OUT.glob("u*.apk"), key=lambda p: p.stat().st_mtime) if server.OUT.is_dir() else []
         return [{"uid": p.name.split(".")[0][1:], "name": p.name.split(".", 1)[1][:-4],
-                 "time": p.stat().st_mtime, "size": p.stat().st_size} for p in files]
+                 "time": p.stat().st_mtime, "size": p.stat().st_size, "file": p.name} for p in files]
 
 
 def record(uid, path, info):
@@ -156,7 +160,7 @@ def record(uid, path, info):
         if not FILE.with_name("builds.json").is_file():  # berkas baru ini sudah ikut terbaca
             data = [d for d in data if not (d["uid"] == uid and f"u{uid}.{d['name']}.apk" == path.name)]
         data.append({"uid": uid, "name": (str(info.get("name") or "").strip() or str(info.get("id") or "Aplikasi"))[:60],
-                     "version": str(info.get("version") or "1.0.0")[:20], "time": time.time(), "size": path.stat().st_size})
+                     "version": str(info.get("version") or "1.0.0")[:20], "time": time.time(), "size": path.stat().st_size, "file": path.name})
         write_history(data)
 
 
@@ -168,24 +172,40 @@ def write_history(data):
 
 
 def forget(key):
-    """Hapus satu catatan, atau semuanya dengan "all". Berkas APK tidak disentuh."""
+    """Hapus satu catatan, milik satu pengguna ("uid:..."), atau semuanya ("all")."""
     with history_lock:
-        write_history([] if key == "all" else [d for d in history() if repr(d["time"]) != key])
+        write_history([] if key == "all" else
+                      [d for d in history() if key not in (repr(d["time"]), "uid:" + d["uid"])])
 
 
-def delete_form(key, extra="", label="Hapus riwayat"):
+def delete_form(key, extra="", label="Hapus riwayat", uid=""):
     return (f'<form method="post" action="/history"><input type="hidden" name="key" value="{key}">'
-            f'<button class="del{extra}" aria-label="{label}">{icon("trash")}{label if extra else ""}</button></form>')
+            f'<input type="hidden" name="uid" value="{uid}"><button class="del{extra}" aria-label="{label}">{icon("trash")}{label if extra else ""}</button></form>')
 
 
-def apk_row(item, names):
+def downloads(data):
+    """Berkas yang bisa diunduh per catatan. Versi lama yang sudah ditimpa tidak punya berkas."""
+    found, used = {}, set()
+    for item in reversed(data):
+        name = item.get("file", "")
+        path = server.OUT / name
+        if (re.fullmatch(rf"u{item['uid']}\.[A-Za-z0-9_.]+\.apk", name) and name not in used
+                and path.is_file() and path.stat().st_size == item["size"]):
+            used.add(name)
+            found[repr(item["time"])] = path
+    return found
+
+
+def apk_row(item, names, uid="", ready=False):
     size = item["size"]
     size = f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{max(1, round(size / 1024))} KB"
     owner = names.get(item["uid"]) or ("Pemilik" if SETTINGS and item["uid"] == SETTINGS.owner() else f"ID {item['uid']}")
     version = f" &middot; v{html.escape(item['version'])}" if item.get("version") else ""
+    get = (f'<a class="get" href="/apk?key={repr(item["time"])}" aria-label="Unduh APK">{icon("down")}</a>'
+           if ready else "")
     return (f'<div class="user"><div class="ava">{icon("box")}</div><div class="who"><b>{html.escape(item["name"])}</b>'
             f'<small>{html.escape(owner)}{version} &middot; {size}<br>'
-            f'{time.strftime("%d-%m-%Y, %H:%M", time.localtime(item["time"]))}</small></div>{delete_form(repr(item["time"]))}</div>')
+            f'{time.strftime("%d-%m-%Y, %H:%M", time.localtime(item["time"]))}{"" if ready else "<br>Berkas tidak tersedia"}</small></div>{get}{delete_form(repr(item["time"]), uid=uid)}</div>')
 
 
 def user_row(uid, name, count, removable=True):
@@ -194,15 +214,18 @@ def user_row(uid, name, count, removable=True):
     safe = html.escape(uid)
     button = (f'<form method="post" action="/remove"><input type="hidden" name="id" value="{safe}">'
               f'<button class="del" aria-label="Hapus akses">{icon("trash")}</button></form>') if removable else ""
-    return (f'<div class="user" data-q="{key}"><div class="ava">{html.escape(label[0].upper())}</div>'
-            f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe} &middot; {count} APK</small></div>{button}</div>')
+    return (f'<div class="user" data-q="{key}"><a class="open" href="/?tab=apk&uid={safe}"><div class="ava">{html.escape(label[0].upper())}</div>'
+            f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe} &middot; {count} APK</small></div>'
+            f'<span class="go">&rsaquo;</span></a>{button}</div>')
 
 
-def panel_view(msg="", kind="bad", tab="home", came="home"):
+def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     came = came if came in TABS else "home"  # tab asal sebelum membuka pengaturan
     tab = tab if tab in TABS or tab == "apk" or (tab == "bot" and SETTINGS) else "home"
     data = users()
     builds = history()
+    # uid hanya berlaku di halaman APK, untuk melihat milik satu pengguna
+    uid = uid if tab == "apk" and re.fullmatch(r"[0-9]{5,15}", uid) else ""
     counts = {uid: sum(b["uid"] == uid for b in builds) for uid in data}
     today = time.strftime("%d-%m-%Y")
     today_count = sum(time.strftime("%d-%m-%Y", time.localtime(b["time"])) == today for b in builds)
@@ -214,12 +237,20 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
     elif tab == "apk":
-        rows = "".join(apk_row(b, data) for b in builds[::-1][:50])
-        body = (f'<div class="stats"><div class="stat">{icon("box")}<b>{len(builds)}</b><span>Total APK</span></div>'
+        if uid:
+            builds = [b for b in builds if b["uid"] == uid]
+            today_count = sum(time.strftime("%d-%m-%Y", time.localtime(b["time"])) == today for b in builds)
+        ready = downloads(history())
+        rows = "".join(apk_row(b, data, uid, repr(b["time"]) in ready) for b in builds[::-1][:50])
+        name = data.get(uid) or "Tanpa nama"
+        person = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
+                  f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div></div>'
+                  '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') if uid else ""
+        body = (person + f'<div class="stats"><div class="stat">{icon("box")}<b>{len(builds)}</b><span>Total APK</span></div>'
                 f'<div class="stat">{icon("ok")}<b>{today_count}</b><span>Hari ini</span></div></div>'
                 f'<section class="card"><h2>{icon("box")}Riwayat APK</h2>'
                 f'{rows or '<p class="empty">Belum ada APK yang dibuat</p>'}'
-                f'{delete_form("all", " all", "Hapus semua riwayat") if builds else ""}</section>')
+                f'{delete_form("uid:" + uid if uid else "all", " all", "Hapus semua riwayat", uid) if builds else ""}</section>')
     elif tab == "users":
         rows = "".join(user_row(u, n, counts[u]) for u, n in data.items())
         search = (f'<label><span class="field">{icon("search")}<input id="cari" placeholder="Cari nama atau ID" '
@@ -245,7 +276,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
     links = "".join(
-        f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
+        f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab or (uid and key == "users") else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
     # Di halaman pengaturan, ikon dan tombol X kembali ke tab asal
     back, hint, corner = f"/?tab=bot&from={tab}", "Pengaturan bot", '<span class="pill"><i></i>Aktif</span>'
@@ -254,7 +285,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
         corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Riwayat APK" if tab == "apk" else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "APK Pengguna" if uid else "Riwayat APK" if tab == "apk" else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
         f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
@@ -277,14 +308,29 @@ class Admin(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
+    def download(self, key):
+        path = downloads(history()).get(key)
+        if not path:
+            return self.reply(code=404)
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.android.package-archive")
+        self.send_header("Content-Disposition", f'attachment; filename="{path.name.split(".", 1)[1]}"')
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
+        if self.host_ok() and u.path == "/apk":
+            return self.download(urllib.parse.parse_qs(u.query).get("key", [""])[0])
         if not self.host_ok() or u.path != "/":
             return self.reply(code=404)
         q = urllib.parse.parse_qs(u.query)
         msg = NOTES.get(q.get("ok", [""])[0], "")
         tab = q.get("tab", ["home"])[0]
-        self.reply(panel_view(msg, "ok", tab, q.get("from", ["home"])[0]))
+        self.reply(panel_view(msg, "ok", tab, q.get("from", ["home"])[0],
+                              q.get("uid", [""])[0]))
 
     def do_POST(self):
         origin = self.headers.get("Origin")
@@ -302,7 +348,9 @@ class Admin(BaseHTTPRequestHandler):
             return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")
         if self.path == "/history":
             forget(q.get("key", ""))
-            return self.reply(code=303, to="/?tab=apk&ok=history")
+            back = q.get("uid", "")
+            back = f"&uid={back}" if re.fullmatch(r"[0-9]{5,15}", back) else ""
+            return self.reply(code=303, to="/?tab=apk&ok=history" + back)
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
