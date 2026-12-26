@@ -83,3 +83,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 
 ## Poin 12: Jadikan satu zip (26 Des 2026)
 - Hasil: proyek dan point.md digabung dalam web2apk-lengkap.zip. Saat pindah akun cukup unggah zip ini.
+
+## Poin 13: Notifikasi mengambang (26 Des 2026)
+- Permintaan: semua notifikasi mengambang di atas dan hilang otomatis dalam 1 detik.
+- Hasil: berlaku di panel admin dan studio web (peringatan isian dan error pembuatan APK).
+- Catatan: pesan error yang panjang sulit terbaca dalam 1 detik.
+- File: web2apk/admin.py, web2apk/ui/app.js, web2apk/ui/style.css

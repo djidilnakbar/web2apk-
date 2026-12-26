@@ -8,7 +8,10 @@ boxes.forEach(c=>c.onchange=label);
 $("all").onclick=()=>{const v=!boxes.every(c=>c.checked);boxes.forEach(c=>c.checked=v);label()};
 const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,data:r.result.split(",")[1]||""});r.onerror=no;r.readAsDataURL(f)});
 const spin='<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-9-9"/></svg>',bolt=$("make").querySelector("svg").outerHTML;
-const say=(t,e)=>{$("msg").textContent=t;$("msg").className=e?"err":""};
+// notifikasi mengambang di atas, hilang sendiri setelah 1 detik
+let sayTimer,errTimer;
+document.body.append($("msg"));
+const say=(t,e)=>{clearTimeout(sayTimer);$("msg").textContent=t;$("msg").className=e?"err":"";if(t)sayTimer=setTimeout(()=>$("msg").textContent="",1000)};
 let timer,frame;
 function loading(b){
   clearInterval(timer);cancelAnimationFrame(frame);
@@ -188,7 +191,7 @@ function next(i){
   box.classList.add("invalid");el.setAttribute("aria-invalid","true");
   err.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span>';
   err.lastChild.textContent=p[1];
-  box.after(err);if(p[0]==="url")$("urlnote").hidden=true;
+  document.body.append(err);clearTimeout(errTimer);errTimer=setTimeout(()=>{err.remove();$("urlnote").hidden=false},1000);if(p[0]==="url")$("urlnote").hidden=true;
   if(el.type!=="file")el.focus({preventScroll:true});
   box.scrollIntoView({block:"center",behavior:"smooth"});
 }

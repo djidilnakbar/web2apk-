@@ -66,9 +66,12 @@ nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);backgroun
 .info{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
 .info span{color:var(--mute)}.info b{font-weight:600;text-align:right;word-break:break-all}
 input::placeholder{color:#666d82}
-[hidden]{display:none!important}"""
+[hidden]{display:none!important}
+.note{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:428px;margin:0 auto;z-index:99;box-shadow:0 12px 32px #000a}"""
 
-SCRIPT = """document.addEventListener('click',e=>{const b=e.target.closest('.del');
+SCRIPT = """const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
+const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}
+document.addEventListener('click',e=>{const b=e.target.closest('.del');
 if(!b||b.classList.contains('arm'))return;e.preventDefault();b.classList.add('arm');b.textContent='Hapus?';
 const old=b.dataset.icon;setTimeout(()=>{b.classList.remove('arm');b.innerHTML=old},3000)});
 document.querySelectorAll('.del').forEach(b=>b.dataset.icon=b.innerHTML);

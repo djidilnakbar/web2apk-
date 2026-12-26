@@ -138,3 +138,8 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline
 .inbox input:not([type=checkbox]){flex:1;min-width:0;height:100%;padding:0 12px 0 10px;border:0;border-radius:0;background:transparent}
 .inbox[data-s=ok]{border-color:#8fd6a5;box-shadow:0 0 0 3px #8fd6a526}
 .inbox[data-s=bad],.inbox.invalid{border-color:#ff5d6c;box-shadow:0 0 0 3px #ff5d6c26}
+
+/* Notifikasi mengambang */
+#err,#msg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:428px;margin:0 auto;z-index:99;box-shadow:0 12px 32px #000a;padding:13px 16px;border-radius:14px;border:1px solid #5a2a33;background:#2a161b}
+#err{display:flex;justify-content:center}
+#msg{max-height:40vh;overflow:auto}#msg:empty{display:none}
