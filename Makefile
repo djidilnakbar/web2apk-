@@ -1,4 +1,4 @@
-.PHONY: menu web tele update edit config paket clear deps setup test
+.PHONY: menu web tele update edit config clear deps setup test
 .DEFAULT_GOAL := menu
 
 TOOLS := python aapt2 javac d8 apksigner keytool cloudflared
@@ -34,18 +34,6 @@ config:
 	  fi; \
 	  chmod 600 telegram.env; \
 	fi
-# Pasang web2apk-lengkap.zip terbaru dari folder Download, sekali per unduhan
-paket:
-	@z="$$(ls -t "$$HOME"/storage/downloads/web2apk-lengkap*.zip 2>/dev/null | head -n1)"; \
-	if [ -n "$$z" ] && { [ ! -e .paket ] || [ "$$z" -nt .paket ]; }; then \
-	  command -v unzip >/dev/null || pkg install -y unzip || exit 1; \
-	  tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
-	  unzip -q "$$z" -d "$$tmp" && [ -f "$$tmp/web2apk-main/Makefile" ] || { echo "  Zip rusak, unduh ulang."; exit 1; }; \
-	  cadangan="$$HOME/web2apk-cadangan-$$(date +%Y%m%d-%H%M%S)"; \
-	  cp -r . "$$cadangan" && cp -r "$$tmp/web2apk-main/." . && touch .paket && \
-	  echo "  Pembaruan dipasang. Cadangan: $$cadangan"; \
-	else echo "  Tidak ada zip baru di folder Download."; fi
-
 # Bersihkan layar dan riwayat gulir, hanya di terminal
 clear:
 	@if [ -t 1 ]; then printf '\033[H\033[2J\033[3J'; fi
@@ -59,7 +47,7 @@ deps:
 setup:
 	@bash setup.sh
 
-update: clear paket
+update: clear
 	@bash update.sh
 	@$(MAKE) --no-print-directory deps
 	@bash install.sh

@@ -73,7 +73,7 @@ Buka alamat `Panel admin` yang tampil di Termux setelah `make tele`, di HP yang 
 
 ## Pembaruan
 
-`make update` mengambil pembaruan dari GitHub (folder hasil `git clone`). Berkas `web2apk-lengkap.zip` di folder Download juga dipasang otomatis, dengan cadangan.
+`make update` menyamakan isi folder dengan repo GitHub (folder hasil `git clone`). Perubahan yang dibuat di HP disimpan di `git stash`; `telegram.env` tidak tersentuh.
 
 ## Struktur
 
