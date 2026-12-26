@@ -3,6 +3,7 @@
 
 main() {
   cd "$(dirname "$0")" || return 0
+  rm -f .update-gagal
   # Warna hanya dipakai di terminal
   local G="" Y="" R=""
   if [ -t 1 ]; then G=$'\e[32m' Y=$'\e[33m' R=$'\e[0m'; fi
@@ -23,6 +24,7 @@ main() {
   local limit=()
   command -v timeout >/dev/null && limit=(timeout 20)
   if ! GIT_TERMINAL_PROMPT=0 "${limit[@]}" git fetch -q 2>/dev/null; then
+    touch .update-gagal
     warn "Tidak dapat memeriksa pembaruan. Versi yang terpasang tetap digunakan."
     return 0
   fi
@@ -38,11 +40,13 @@ main() {
   say "Pembaruan tersedia. Sedang memasang..."
   # --ff-only menolak menimpa perubahan atau commit lokal
   if ! git merge -q --ff-only "$new" 2>/dev/null; then
+    touch .update-gagal
     warn "Pembaruan dibatalkan karena ada perubahan lokal (cek: git status)."
     return 0
   fi
   if ! python -c "import web2apk.server" >/dev/null 2>&1; then
     git reset -q --keep "$old"
+    touch .update-gagal
     warn "Versi baru bermasalah. Versi sebelumnya dipulihkan."
     return 0
   fi

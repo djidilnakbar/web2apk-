@@ -5,5 +5,11 @@ CMD="${PREFIX:-$HOME/.local}/bin/web2apk"
 if grep -q "dibuat oleh web2apk install" "$CMD" 2>/dev/null; then
   rm -f "$CMD"
 fi
-printf '\n  ✓ Pembaruan selesai.\n'
+# Berhasil: bersihkan layar. Gagal: biarkan pesannya terlihat.
+DIR="$(dirname "$0")"
+if [ -e "$DIR/.update-gagal" ]; then
+  rm -f "$DIR/.update-gagal"
+elif [ -t 1 ]; then
+  printf '\033[H\033[2J\033[3J'
+fi
 bash "$(dirname "$0")/menu.sh"
