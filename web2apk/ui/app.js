@@ -46,7 +46,7 @@ function loading(b){
   });
 }
 const busy=b=>{loading(b);$("make").disabled=b;$("make").innerHTML=(b?spin:bolt)+"<span>"+(b?"Sedang membuat APK":"Buat APK")+"</span>"};
-let icon=null,splash=null;
+let icon=null,splash=null,splashVideo=null;
 // "https://" tampil sebagai label tetap, jadi kolom hanya berisi sisa alamat
 const PRE="https://",fixUrl=v=>v.replace(/\s/g,"").replace(/^(?:https?:\/*|[a-z]{0,6}:?\/\/|\/+)+/i,"");
 const siteUrl=()=>$("url").value?PRE+$("url").value:"";
@@ -216,28 +216,45 @@ $("icon").onchange=()=>{
   img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
-const clearSplash=()=>{splash=null;$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
+const clearSplash=()=>{splash=null;splashVideo=null;$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
 $("nosplash").onclick=clearSplash;
 $("splash").onchange=()=>{
   const f=$("splash").files[0];if(!f)return;
+  if(f.type.startsWith("video/"))return pickVideo(f);
   const img=new Image();
   img.onload=()=>{
     const k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement("canvas");
     c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL("image/jpeg",.88);splash=url.split(",")[1];
+    const url=c.toDataURL("image/jpeg",.88);splash=url.split(",")[1];splashVideo=null;
     $("splashimg").src=url;$("splashimg").hidden=false;$("splashph").style.display="none";$("nosplash").hidden=false;URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
+// Video splash: MP4, diputar maksimal 3 detik dan 10 MB; pratinjau diambil dari satu bingkai
+function pickVideo(f){
+  const fail=m=>{clearSplash();say(m,true)};
+  if(f.type!=="video/mp4")return fail("Video harus berformat MP4");
+  if(f.size>10*1048576)return fail("Video terlalu besar, maksimal 10 MB");
+  const v=document.createElement("video"),src=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.preload="auto";
+  v.onloadedmetadata=()=>{
+    const r=new FileReader();
+    r.onload=()=>{splashVideo=r.result.split(",")[1];splash=null;$("nosplash").hidden=false;v.currentTime=Math.min(.5,v.duration/2)};
+    r.readAsDataURL(f);
+  };
+  v.onseeked=()=>{const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+    $("splashimg").src=c.toDataURL("image/jpeg",.8);$("splashimg").hidden=false;$("splashph").style.display="none";URL.revokeObjectURL(src)};
+  v.onerror=()=>fail("Video tidak bisa dibaca, pilih MP4 lain");
+  v.src=src;
+}
 $("make").onclick=async()=>{
   busy(true);say("");
   try{
     const r=await fetch("/build",{method:"POST",headers:{"X-W2A":"1"},body:JSON.stringify({job:loading.job,
       url:mode==="url"?siteUrl():"",code:mode==="code"?$("code").value:"",
       files:mode==="files"?await Promise.all([...$("files").files].map(read)):[],
-      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,splash,orient:document.querySelector("[name=orient]:checked").value,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
+      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,splash,splashVideo,orient:document.querySelector("[name=orient]:checked").value,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
     const j=await r.json();
     if(j.error)throw Error(j.error);
     await loading.done();finish(j);location.href=j.apk;

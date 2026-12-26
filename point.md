@@ -573,3 +573,25 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: Gambar aplikasi dan Splash screen jadi dua kartu seragam berjarak; teks orientasi sejajar dengan isian lain.
 - File: web2apk/ui/style.css
 - Belum: dicoba di HP.
+
+## Poin 98: Studio gagal dimuat, ERR_NAME_NOT_RESOLVED (26 Des 2026)
+- Penyebab kemungkinan besar: tombol masih memakai alamat lama, atau alamat baru belum dikenali jaringan.
+- Cara: tutup studio, pastikan `make tele` berjalan, kirim /start, tekan "Buka Studio APK" yang baru. Jika masih gagal, tunggu 1 menit, ganti jaringan atau nyalakan/matikan VPN.
+
+## Poin 99: Splash screen video (26 Des 2026)
+- Permintaan: splash bisa foto atau video beberapa detik, sangat profesional.
+- Hasil: foto tetap bisa; video MP4 maksimal 10 detik dan 10 MB, layar penuh, bersuara, lalu memudar.
+- File: web2apk/ui/index.html, app.js, server.py, templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 100: Video splash 5 detik, langsung masuk (26 Des 2026)
+- Permintaan: video selesai langsung masuk aplikasi; durasi maksimal 5 detik.
+- Hasil: batas 5 detik (toleransi 0,5 detik), tanpa efek memudar. Halaman dimuat selagi video diputar; jika belum siap, bingkai terakhir ditahan sampai siap (paling lama 12 detik sejak mulai).
+- File: web2apk/ui/app.js, templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 101: Splash 2-3 detik (26 Des 2026)
+- Permintaan: durasi splash 2-3 detik, sangat profesional.
+- Hasil: foto tampil 2,5 detik; video diputar paling lama 3 detik, video lebih panjang dipotong otomatis (tidak ditolak). Jika website belum siap, gambar ditahan sebentar. Menggantikan batas 5 detik di Poin 100.
+- File: web2apk/ui/app.js, templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.

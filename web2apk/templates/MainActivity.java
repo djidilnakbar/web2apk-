@@ -143,33 +143,117 @@ public class MainActivity extends Activity {
         } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
     }
 
-    android.widget.ImageView splash;
+    android.view.View splash;
+    android.media.MediaPlayer player;
+    android.view.Surface surface;
+    boolean video, started, loaded, ended;
     long shownAt;
 
     // Foto pembuka layar penuh, hanya jika dipilih saat APK dibuat
     void showSplash() {
+        if (showVideo()) return;
         try (java.io.InputStream in = getAssets().open("w2a_splash.jpg")) {
-            splash = new android.widget.ImageView(this);
-            splash.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
-            splash.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            splash = image;
+            image.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+            image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
             splash.setBackgroundColor(0xff000000);
             splash.setClickable(true);
             addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
         } catch (IOException e) { splash = null; }
     }
 
-    void start() {
-        shownAt = android.os.SystemClock.uptimeMillis();
-        web.loadUrl(START);
-        if (splash != null) splash.postDelayed(new Runnable() {
-            public void run() { fadeSplash(); }
-        }, 8000); // batas jika halaman lambat
+    // Video pembuka: diputar penuh sekali, dipotong di detik ke-3
+    boolean showVideo() {
+        try { getAssets().openFd("w2a_splash.mp4").close(); }
+        catch (IOException e) { return false; }
+        video = true;
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setBackgroundColor(0xff000000);
+        box.setClickable(true);
+        final android.view.TextureView screen = new android.view.TextureView(this);
+        box.addView(screen, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        screen.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+            public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture t, int w, int h) {
+                surface = new android.view.Surface(t);
+                prepare(screen);
+            }
+            public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture t, int w, int h) { crop(screen); }
+            public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture t) { release(); return true; }
+            public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t) { }
+        });
+        splash = box;
+        addContentView(box, new android.view.ViewGroup.LayoutParams(-1, -1));
+        return true;
     }
 
-    // Splash tampil minimal 2 detik
+    void prepare(final android.view.TextureView screen) {
+        try (android.content.res.AssetFileDescriptor fd = getAssets().openFd("w2a_splash.mp4")) {
+            player = new android.media.MediaPlayer();
+            player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+            player.setSurface(surface);
+            player.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+                public void onPrepared(android.media.MediaPlayer m) { crop(screen); if (started) play(); }
+            });
+            player.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                public void onCompletion(android.media.MediaPlayer m) { ended = true; if (loaded) fadeSplash(); }
+            });
+            player.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
+                public boolean onError(android.media.MediaPlayer m, int what, int extra) { fadeSplash(); return true; }
+            });
+            player.prepareAsync();
+        } catch (Exception e) { fadeSplash(); }
+    }
+
+    // Isi layar penuh tanpa gepeng
+    void crop(android.view.TextureView screen) {
+        if (player == null) return;
+        float w = screen.getWidth(), h = screen.getHeight(), vw = player.getVideoWidth(), vh = player.getVideoHeight();
+        if (w == 0 || h == 0 || vw == 0 || vh == 0) return;
+        float scale = Math.max(w / vw, h / vh);
+        android.graphics.Matrix matrix = new android.graphics.Matrix();
+        matrix.setScale(vw * scale / w, vh * scale / h, w / 2, h / 2);
+        screen.setTransform(matrix);
+    }
+
+    boolean playing;
+
+    void play() {
+        player.start();
+        if (playing || splash == null) return;
+        playing = true;
+        splash.postDelayed(new Runnable() {
+            public void run() {
+                if (player == null) return;
+                try { player.pause(); } catch (IllegalStateException e) { /* sudah berhenti */ }
+                ended = true;
+                if (loaded) fadeSplash();
+            }
+        }, 3000);
+    }
+
+    void release() {
+        if (player != null) { player.release(); player = null; }
+    }
+
+    void start() {
+        started = true;
+        shownAt = android.os.SystemClock.uptimeMillis();
+        web.loadUrl(START);
+        if (video && player != null) {
+            try { play(); } catch (IllegalStateException e) { /* belum siap, diputar saat siap */ }
+        }
+        if (splash != null) splash.postDelayed(new Runnable() {
+            public void run() { fadeSplash(); }
+        }, video ? 12000 : 8000); // batas jika video atau halaman lambat
+    }
+
+    // Foto tampil 2,5 detik
     void hideSplash() {
         if (splash == null) return;
-        long wait = 2000 - (android.os.SystemClock.uptimeMillis() - shownAt);
+        // video: masuk tepat saat selesai; jika halaman belum siap, bingkai terakhir ditahan
+        if (video) { loaded = true; if (ended) fadeSplash(); return; }
+        long wait = 2500 - (android.os.SystemClock.uptimeMillis() - shownAt);
         splash.postDelayed(new Runnable() {
             public void run() { fadeSplash(); }
         }, Math.max(0, wait));
@@ -179,8 +263,8 @@ public class MainActivity extends Activity {
         if (splash == null) return;
         final android.view.View view = splash;
         splash = null;
-        view.animate().alpha(0f).setDuration(350).withEndAction(new Runnable() {
-            public void run() { ((android.view.ViewGroup) view.getParent()).removeView(view); }
+        view.animate().alpha(0f).setDuration(video ? 0 : 350).withEndAction(new Runnable() {
+            public void run() { release(); ((android.view.ViewGroup) view.getParent()).removeView(view); }
         });
     }
 
