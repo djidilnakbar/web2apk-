@@ -70,6 +70,20 @@ def check_url(url):
         return out("bad", "URL tidak valid", "Periksa kembali penulisan alamat")
     return out("ok", "URL valid", f"Situs ditemukan: {host}")
 
+def jpeg_size(data):
+    """(lebar, tinggi) dari header JPEG, atau None jika tidak terbaca."""
+    i = 2
+    while i + 9 <= len(data) and data[i] == 0xFF:
+        marker = data[i + 1]
+        if marker == 0xFF:
+            i += 1
+            continue
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+    return None
+
+
 def build(q):
     job = str(q.get("job", ""))[:40]
     step = lambda n: PROGRESS.__setitem__(job, n)
@@ -88,7 +102,7 @@ def build(q):
         proj = t / "project"
         args = ["--name=" + q.get("name", ""), "--id=" + q.get("id", ""),
                 "--perm=" + ",".join(q.get("perms", [])), f"--out={proj}",
-                f"--orient={q.get('orient') or 'auto'}"]
+                f"--orient={q.get('orient') or 'portrait'}"]
         if modes[0]:
             args.append("--url=" + q["url"])
         else:
@@ -118,6 +132,8 @@ def build(q):
             jpg = base64.b64decode(q["splash"])
             if not jpg.startswith(b"\xff\xd8"):
                 raise RuntimeError("Foto splash screen tidak valid")
+            if jpeg_size(jpg) != (1080, 1920):
+                raise RuntimeError("Foto splash wajib 1080 × 1920")
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.jpg").write_bytes(jpg)
         if q.get("splashHtml"):

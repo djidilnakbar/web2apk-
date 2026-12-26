@@ -163,7 +163,7 @@ select option{background:#131723;color:#f1f2f7}
 .iconpick{margin:0 0 10px;padding:12px;background:#0b0e17;border:1px solid #242a3a;border-radius:14px}
 .iconpick:active,.iconpick:focus-within{border-color:var(--gold)}
 .iconpick .preview{width:56px;height:56px;border-radius:14px;flex:none}
-.iconpick .preview svg{width:24px;height:24px}.iconpick .preview img{object-fit:cover}
+.iconpick .preview svg{width:24px;height:24px}.iconpick .preview img{object-fit:cover}.iconpick .preview #splashimg{object-fit:contain}.iconpick .preview.ishtml{border:1px solid var(--gold);background:#000}.iconpick .tx small{overflow-wrap:anywhere}
 .iconpick .tx{flex:1;min-width:0}.iconpick .tx b,.iconpick .tx small{display:block}
 .iconpick .tx b{font-size:14px}.iconpick .tx small{font-size:12px;line-height:1.45;color:var(--mute);margin-top:2px}
 #nosplash{margin:-2px 0 10px auto}

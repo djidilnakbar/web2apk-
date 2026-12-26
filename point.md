@@ -607,3 +607,32 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: splash bisa foto (2,5 detik) atau satu berkas .html maksimal 2 MB (3 detik), lalu memudar. Semua kode video dihapus. Menggantikan Poin 99-101 dan bagian video di Poin 102.
 - File: web2apk/ui/index.html, app.js, server.py, templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 104: Splash wajib 2,5 detik (26 Des 2026)
+- Permintaan: splash screen wajib 2,5 detik, sangat profesional.
+- Hasil: foto dan HTML sama-sama 2,5 detik (termasuk memudar 0,3 detik), tidak diperpanjang walau website lambat; jika belum siap, muncul garis pemuatan tipis. Hitungan mulai setelah dialog izin ditutup. Layar penuh tanpa bilah status, tombol kembali diabaikan selama splash. Menggantikan durasi di Poin 101 dan 103.
+- File: web2apk/templates/MainActivity.java, ui/index.html, ui/app.js
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 105: Splash screen foto 1080 × 1920, penuh satu layar (26 Des 2026)
+- Permintaan: foto splash wajib 1080 × 1920; tidak terpotong, tidak di-zoom, tidak ada ruang kosong.
+- Hasil: foto selain 1080 × 1920 ditolak (di studio dan di server). Di APK foto mengisi seluruh layar. Splash foto selalu tegak, lalu orientasi aplikasi kembali seperti semula.
+- Catatan: di HP yang layarnya bukan 9:16 (misalnya 9:20), foto diregangkan mengikuti layar (lebih tinggi sekitar 25%). Ini akibat syarat tanpa potong dan tanpa ruang.
+- Splash HTML tidak diubah. Splash tetap opsional. Menggantikan tampilan foto di Poin 102.
+- APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java, web2apk/server.py, web2apk/ui/app.js, web2apk/ui/index.html, web2apk/ui/style.css
+- Sudah diuji: penolakan ukuran foto di Chromium dan tes proyek. Belum: build APK dan dicoba di HP.
+
+## Poin 106: Logo penanda splash HTML, gambar aplikasi 512 × 512 (26 Des 2026)
+- Permintaan: saat splash memakai HTML, logo HTML (dari foto yang dikirim) muncul otomatis; gambar aplikasi wajib 512 × 512; splash HTML wajib 2,5 detik; sangat profesional.
+- Hasil: kotak splash di studio menampilkan logo berbingkai emas dan tulisan "Splash HTML · 2,5 detik · nama berkas". Logo hilang saat splash diganti foto atau dihapus. Gambar selain 512 × 512 ditolak.
+- Splash HTML 2,5 detik: sudah berlaku di kode (SPLASH_MS = 2500, termasuk efek memudar), dihitung sejak halaman selesai dimuat.
+- Logo hanya penanda di studio, tidak tampil di dalam APK.
+- File: web2apk/ui/app.js, web2apk/ui/index.html, web2apk/ui/style.css
+- Sudah diuji di Chromium. Belum: build APK dan dicoba di HP.
+
+## Poin 107: Orientasi bawaan Tegak (26 Des 2026)
+- Permintaan: orientasi jangan otomatis terpilih "Otomatis"; yang terpilih otomatis harus "Tegak"; sangat profesional.
+- Hasil: "Tegak" terpilih saat studio dibuka dan setelah tombol buat lagi. "Lanskap" dan "Otomatis" tetap bisa dipilih.
+- File: web2apk/ui/index.html, web2apk/ui/app.js, web2apk/server.py
+- Menggantikan bawaan "Otomatis" di Poin 96. Sudah diuji di Chromium. Belum: dicoba di HP.

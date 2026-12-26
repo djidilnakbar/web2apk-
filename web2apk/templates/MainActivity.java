@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
 
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView v, String url) { hideSplash(); }
+            @Override public void onPageFinished(WebView v, String url) { pageReady(); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (!"__LOCAL__".equals(u.getHost())) return null;
@@ -143,11 +143,14 @@ public class MainActivity extends Activity {
         } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
     }
 
-    android.view.View splash;
+    // Splash layar penuh tampil tepat 2,5 detik, sudah termasuk efek memudar
+    static final int SPLASH_MS = 2500, FADE_MS = 300;
+    android.view.View splash, loadingBar;
     WebView intro; // splash HTML
-    long shownAt;
+    boolean started, splashReady, counting, pageDone;
+    Integer appOrientation; // orientasi aplikasi, dikembalikan setelah splash foto
 
-    // Splash layar penuh: foto atau halaman HTML, hanya jika dipilih saat APK dibuat
+    // Foto atau halaman HTML, hanya jika dipilih saat APK dibuat
     void showSplash() {
         if (exists("w2a_splash.html")) {
             intro = new WebView(this);
@@ -158,18 +161,27 @@ public class MainActivity extends Activity {
             intro.setBackgroundColor(0xff000000);
             intro.setVerticalScrollBarEnabled(false);
             intro.setHorizontalScrollBarEnabled(false);
+            intro.setWebViewClient(new WebViewClient() {
+                @Override public void onPageFinished(WebView v, String url) { readySplash(); }
+            });
             splash = intro;
         } else {
             try (java.io.InputStream in = getAssets().open("w2a_splash.jpg")) {
-                android.widget.ImageView image = new android.widget.ImageView(this);
                 android.graphics.Bitmap photo = android.graphics.BitmapFactory.decodeStream(in);
+                if (photo == null) return;
+                android.widget.ImageView image = new android.widget.ImageView(this);
                 image.setImageBitmap(photo);
-                image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-                image.setBackgroundColor(photo.getPixel(0, 0) | 0xff000000); // sisi kosong senada foto
+                // Seluruh foto mengisi seluruh layar: tanpa potong, tanpa zoom, tanpa ruang kosong
+                image.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+                // Foto 1080 x 1920 selalu ditampilkan tegak
+                appOrientation = getRequestedOrientation();
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 splash = image;
+                splashReady = true;
             } catch (IOException e) { return; }
         }
         splash.setClickable(true);
+        fullScreen(true);
         addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
     }
 
@@ -178,38 +190,85 @@ public class MainActivity extends Activity {
         catch (IOException e) { return false; }
     }
 
-    void start() {
-        shownAt = android.os.SystemClock.uptimeMillis();
-        if (intro != null) intro.loadUrl("file:///android_asset/w2a_splash.html");
-        web.loadUrl(START);
-        if (splash != null) splash.postDelayed(new Runnable() {
-            public void run() { fadeSplash(); }
-        }, 8000); // batas jika halaman lambat
+    // Bilah status dan navigasi disembunyikan selama splash
+    void fullScreen(boolean on) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = on ? 1 : 0; // pakai juga area poni kamera
+            getWindow().setAttributes(lp);
+        }
+        getWindow().getDecorView().setSystemUiVisibility(on
+            ? android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            : 0);
     }
 
-    // Foto tampil 2,5 detik, HTML 3 detik
-    void hideSplash() {
-        if (splash == null) return;
-        long wait = (intro != null ? 3000 : 2500) - (android.os.SystemClock.uptimeMillis() - shownAt);
+    void start() {
+        if (started) return;
+        started = true;
+        web.loadUrl(START); // website dimuat di belakang splash
+        if (intro == null) { countSplash(); return; }
+        intro.loadUrl("file:///android_asset/w2a_splash.html");
+        intro.postDelayed(new Runnable() {
+            public void run() { readySplash(); }
+        }, 1500); // cadangan jika halaman splash tidak melapor selesai
+    }
+
+    void readySplash() {
+        splashReady = true;
+        countSplash();
+    }
+
+    // Hitungan baru berjalan saat splash benar-benar terlihat, bukan di balik dialog izin
+    void countSplash() {
+        if (splash == null || counting || !started || !splashReady || !hasWindowFocus()) return;
+        counting = true;
         splash.postDelayed(new Runnable() {
             public void run() { fadeSplash(); }
-        }, Math.max(0, wait));
+        }, SPLASH_MS - FADE_MS);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) countSplash();
     }
 
     void fadeSplash() {
         if (splash == null) return;
         final android.view.View view = splash;
-        splash = null;
-        view.animate().alpha(0f).setDuration(350).withEndAction(new Runnable() {
+        if (!pageDone) showLoading(); // website lambat: garis pemuatan tipis, bukan layar kosong
+        view.animate().alpha(0f).setDuration(FADE_MS).withEndAction(new Runnable() {
             public void run() {
                 ((android.view.ViewGroup) view.getParent()).removeView(view);
                 if (view instanceof WebView) ((WebView) view).destroy();
+                splash = null;
                 intro = null;
+                fullScreen(false);
+                if (appOrientation != null) setRequestedOrientation(appOrientation);
             }
         });
     }
 
+    void showLoading() {
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(true);
+        int height = Math.round(4 * getResources().getDisplayMetrics().density);
+        addContentView(bar, new android.view.ViewGroup.LayoutParams(-1, height));
+        loadingBar = bar;
+    }
+
+    void pageReady() {
+        pageDone = true;
+        if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
+    }
+
     @Override public void onBackPressed() {
+        if (splash != null) return; // tombol kembali diabaikan selama splash
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 }
