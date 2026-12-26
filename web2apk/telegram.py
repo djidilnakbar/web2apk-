@@ -134,8 +134,8 @@ class Handler(server.Handler):
         super().do_POST()
 
 
-def api(method, data=None, body=None, ctype="application/json", timeout=60):
-    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}",
+def api(method, data=None, body=None, ctype="application/json", timeout=60, token=None):
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token or TOKEN}/{method}",
                                  data=body or json.dumps(data or {}).encode(),
                                  headers={"Content-Type": ctype})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -266,7 +266,38 @@ def profile():
         "Tekan Start untuk memulai."})
 
 
-def poll():
+class Settings:
+    """Token dan ID pemilik yang bisa diubah dari panel admin."""
+
+    def owner(self):
+        return OWNER
+
+    def masked(self):
+        return f"Tersimpan: ••••••{TOKEN[-4:]}"
+
+    def apply(self, token, owner):
+        global TOKEN, OWNER
+        token = token or TOKEN
+        if not re.fullmatch(r"[0-9]{5,15}", owner):
+            return "ID Telegram harus berupa angka"
+        if not re.fullmatch(r"[0-9]{5,15}:[A-Za-z0-9_-]{30,}", token):
+            return "Format token tidak valid"
+        try:
+            api("getMe", token=token, timeout=15)
+        except Exception:
+            return "Token ditolak Telegram atau internet bermasalah. Tidak ada yang diubah."
+        lines = ENV.read_text().splitlines() if ENV.is_file() else []
+        lines = [l for l in lines if not l.startswith(("BOT_TOKEN=", "OWNER_ID="))]
+        tmp = ENV.with_name("telegram.env.tmp")
+        tmp.touch(mode=0o600)
+        tmp.write_text("\n".join([f"BOT_TOKEN={token}", f"OWNER_ID={owner}", *lines]) + "\n")
+        tmp.replace(ENV)
+        TOKEN, OWNER = token, owner
+        return ""
+
+
+def prepare():
+    """Disiapkan saat bot dinyalakan atau token diganti."""
     try:
         # pesan yang masuk saat bot mati dibuang, agar tidak ada balasan mendadak
         api("deleteWebhook", {"drop_pending_updates": True})
@@ -278,13 +309,21 @@ def poll():
     except Exception:
         pass
     print("  Kirim /start ke bot Anda.")
-    offset = 0
+
+
+def poll():
+    active, offset = None, 0
     while True:
+        if active != TOKEN:
+            active, offset = TOKEN, 0
+            prepare()
         try:
             updates = api("getUpdates", {"offset": offset, "timeout": 50}, timeout=70)
         except Exception as e:
             print("  Koneksi Telegram:", str(e).replace(TOKEN, "***"))
             time.sleep(5)
+            continue
+        if active != TOKEN:  # token diganti saat menunggu, abaikan pesan bot lama
             continue
         for u in updates:
             offset = u["update_id"] + 1
@@ -317,6 +356,7 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     proc, LINK = tunnel(server.PORT)
     print("\n  Web ke APK aktif di Telegram\n  Berhenti: CTRL + C")
+    admin.SETTINGS = Settings()
     admin.start()
     try:
         poll()

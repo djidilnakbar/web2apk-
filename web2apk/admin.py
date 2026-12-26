@@ -8,6 +8,7 @@ from . import server
 PORT = 0  # diisi acak saat panel dijalankan
 FILE = Path.home() / "web2apk" / "users.json"
 lock = threading.Lock()
+SETTINGS = None  # diisi bot: SETTINGS.owner(), SETTINGS.masked(), SETTINGS.apply(token, owner)
 
 
 def users():
@@ -89,8 +90,9 @@ ICONS = {
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
-        "users": ("Pengguna", "users"), "account": ("Info", "user")}
-NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut"}
+        "users": ("Pengguna", "users"), "account": ("Pengaturan", "user")}
+NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
+         "settings": "Pengaturan bot disimpan. Aktif dalam sekitar 1 menit."}
 
 
 def icon(name):
@@ -152,7 +154,14 @@ def panel_view(msg="", kind="bad", tab="home"):
         info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
-        body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
+        form = (f'<form class="card" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
+                + field("Token bot", "id", 'type="password" name="token" autocomplete="off" '
+                        f'placeholder="{html.escape(SETTINGS.masked())}"')
+                + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required '
+                        f'value="{html.escape(SETTINGS.owner())}"')
+                + '<label>Kosongkan token jika tidak ingin menggantinya.</label>'
+                + f'<button>{icon("ok")}Simpan perubahan</button></form>') if SETTINGS else ""
+        body = form + f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
     links = "".join(
         f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
@@ -195,6 +204,12 @@ class Admin(BaseHTTPRequestHandler):
             return self.reply(code=403)
         size = min(int(self.headers.get("Content-Length", 0)), 2000)
         q = {k: v[0].strip() for k, v in urllib.parse.parse_qs(self.rfile.read(size).decode()).items()}
+        if self.path == "/settings" and SETTINGS:
+            with lock:
+                error = SETTINGS.apply(q.get("token", ""), q.get("owner", ""))
+            if error:
+                return self.reply(panel_view(error, tab="account"), 400)
+            return self.reply(code=303, to="/?tab=account&ok=settings")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)

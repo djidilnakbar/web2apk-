@@ -68,7 +68,7 @@ OWNER_ID=id_telegram_anda
 
 ## Panel admin
 
-Buka alamat `Panel admin` yang tampil di Termux setelah `make tele`, di HP yang sama. Port-nya acak setiap dijalankan. Tanpa password; hanya bisa diakses dari HP itu sendiri.
+Buka alamat `Panel admin` yang tampil di Termux setelah `make tele`, di HP yang sama. Port-nya acak setiap dijalankan. Token bot dan ID pemilik bisa diganti di tab Pengaturan. Tanpa password; hanya bisa diakses dari HP itu sendiri.
 
 
 ## Pembaruan
