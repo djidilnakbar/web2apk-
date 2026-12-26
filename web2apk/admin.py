@@ -67,6 +67,7 @@ nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);backgroun
 .info span{color:var(--mute)}.info b{font-weight:600;text-align:right;word-break:break-all}
 input::placeholder{color:#666d82}
 [hidden]{display:none!important}
+a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
 .note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
 .note svg{width:14px;height:14px}
 @keyframes toast{from{opacity:0;translate:0 -6px}}"""
@@ -95,9 +96,9 @@ ICONS = {
     "bad": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.01"/>',
 }
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
-        "users": ("Pengguna", "users"), "account": ("Pengaturan", "user")}
+        "users": ("Pengguna", "users"), "account": ("Info", "user")}
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
-         "settings": "Pengaturan bot disimpan. Aktif dalam sekitar 1 menit."}
+         "settings": "Pengaturan bot disimpan."}
 
 
 def icon(name):
@@ -134,7 +135,7 @@ def user_row(uid, name, count, removable=True):
 
 
 def panel_view(msg="", kind="bad", tab="home"):
-    tab = tab if tab in TABS else "home"
+    tab = tab if tab in TABS or (tab == "bot" and SETTINGS) else "home"
     data = users()
     counts = {uid: apk_count(uid) for uid in data}
     empty = '<p class="empty">Belum ada pengguna</p>'
@@ -155,23 +156,24 @@ def panel_view(msg="", kind="bad", tab="home"):
                 + field("ID Telegram", "id", 'name="id" inputmode="numeric" pattern="[0-9]{5,15}" placeholder="Contoh: 123456789" required')
                 + field("Nama (opsional)", "user", 'name="name" maxlength="40" placeholder="Nama pengguna"')
                 + f'<button>{icon("ok")}Beri akses</button></form>')
-    else:
-        info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
-                ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
-        rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
-        form = (f'<form class="card" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
+    elif tab == "bot":  # tersembunyi: dibuka lewat ikon di kiri atas
+        body = (f'<form class="card" method="post" action="/settings"><h2>{icon("shield")}Pengaturan bot</h2>'
                 + field("Token bot", "id", 'type="password" name="token" autocomplete="off" '
                         f'placeholder="{html.escape(SETTINGS.masked())}"')
                 + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required '
                         f'value="{html.escape(SETTINGS.owner())}"')
                 + '<label>Kosongkan token jika tidak ingin menggantinya.</label>'
-                + f'<button>{icon("ok")}Simpan perubahan</button></form>') if SETTINGS else ""
-        body = form + f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
+                + f'<button>{icon("ok")}Simpan perubahan</button></form>')
+    else:
+        info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
+                ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
+        rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
+        body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
     links = "".join(
         f'<a href="/?tab={key}"' + (' aria-current="page"' if key == tab else "") + f'>{icon(ico)}{label}</a>'
         for key, (label, ico) in TABS.items())
     return page(
-        f'<header><div class="logo">{icon("shield")}</div><div><h1>{TABS[tab][0]}</h1><p>Panel Admin Web ke APK</p></div>'
+        f'<header><a class="logo" href="/?tab=bot" aria-label="Pengaturan bot">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web ke APK</p></div>'
         '<span class="pill"><i></i>Aktif</span></header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
@@ -213,8 +215,8 @@ class Admin(BaseHTTPRequestHandler):
             with lock:
                 error = SETTINGS.apply(q.get("token", ""), q.get("owner", ""))
             if error:
-                return self.reply(panel_view(error, tab="account"), 400)
-            return self.reply(code=303, to="/?tab=account&ok=settings")
+                return self.reply(panel_view(error, tab="bot"), 400)
+            return self.reply(code=303, to="/?tab=bot&ok=settings")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)

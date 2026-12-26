@@ -98,3 +98,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Penyebab: sambungan HP ke api.telegram.org diputus (jaringan atau VPN), kemungkinan besar bukan token.
 - Coba: kirim /start; ganti jaringan atau nyalakan/matikan VPN; CTRL + C lalu `make tele`.
 - Belum diputuskan: perbaiki teks "periksa token" dan coba ulang otomatis.
+
+## Poin 16: Arti "aktif dalam sekitar 1 menit" (26 Des 2026)
+- Jawaban: ganti token baru dipakai bot setelah siklus tunggu pesan (maks. 50 detik). Ganti ID saja langsung berlaku.
+- Belum diputuskan: teks diganti jadi "Pengaturan disimpan".
+
+## Poin 17: Teks notifikasi pengaturan (26 Des 2026)
+- Hasil: diganti jadi "Pengaturan bot disimpan."
+
+## Poin 18: Pengaturan bot disembunyikan (26 Des 2026)
+- Permintaan: pengaturan bot muncul saat ikon di kiri atas diketuk.
+- Hasil: ketuk ikon membuka pengaturan bot. Tab bawah "Pengaturan" jadi "Info", berisi informasi panel saja.
+- Catatan: hanya tersembunyi, bukan dikunci.
