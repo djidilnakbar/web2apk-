@@ -542,3 +542,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: gambar, teks bot, dan halaman studio berbeda untuk tiap keadaan (jam, gembok, tanda blokir merah).
 - File: web2apk/telegram.py, web2apk/assets/expired.*, blocked.*
 - Belum: dicoba dengan bot asli. Pesan lama mungkin perlu /start sekali.
+
+## Poin 93: Tombol blokir dipindah ke kartu pengguna (26 Des 2026)
+- Permintaan: Blokir dan Buka blokir di area yang dilingkari (kanan nama), sangat profesional.
+- Hasil: tombol kecil di kanan nama dan ID; kotak "Blokir" di bawah dihapus. Dialog Batal/Oke tetap.
+- File: web2apk/admin.py
+- Belum: dicoba di HP.

@@ -231,6 +231,7 @@ label.off{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-
 .pair.acts:has(#batal:not([hidden])) svg{display:none}
 .unblock{background:rgba(95,201,138,.1);border:1px solid rgba(95,201,138,.5);color:var(--ok)}
 .mini button{width:auto;min-height:38px;padding:8px 16px;gap:7px;border-radius:10px;font-size:13px}.mini button svg{width:15px;height:15px}
+.user .mini{flex:none}.user .mini button{white-space:nowrap;padding:8px 13px}
 .box.safe .yes{background:var(--ok);color:#06180e}"""
 
 SCRIPT = """const u=document.getElementById('ubah');if(u){
@@ -435,10 +436,9 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
-                f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div></div>'
+                f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div>'
+                f'{unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])}</div>'
                 '<a class="link" href="/?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + (time_card(uid) if uid in members else "")
-        control = unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])
-        body += f'<section class="card"><h2>{icon("ban")}Blokir</h2>{control}</section>'
     elif tab == "users":
         rows = "".join(user_row(u, n, u in members) for u, n in data.items())
         search = (f'<label><span class="field">{icon("search")}<input id="cari" placeholder="Cari nama atau ID" '
