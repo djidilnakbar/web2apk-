@@ -838,3 +838,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: lembar pilihan dari bawah dengan tombol kembali dan tutup. Foto membuka galeri, File membuka berkas .html, Kode membuka kotak isian lalu "Gunakan kode" (maks. 2 MB).
 - File: web2apk/ui/app.js, web2apk/ui/style.css
 - Sudah diuji di Chromium (lebar 360). Belum: build APK dan dicoba di HP.
+
+## Poin 139: Pilihan splash mengambang di tengah (27 Des 2026)
+- Permintaan: lembar pilihan muncul di tengah, mengambang, sangat profesional.
+- Hasil: kartu mengambang di tengah dengan sudut membulat, bayangan, dan animasi muncul halus; berlaku juga untuk lembar HTML dan Kode. Keterangan Foto dipersingkat agar satu baris.
+- File: web2apk/ui/style.css, app.js
+- Sudah diuji di Chromium (lebar 360). Belum: dicoba di HP.
