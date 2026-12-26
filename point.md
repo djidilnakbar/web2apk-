@@ -229,3 +229,14 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: desain baru (bingkai emas, segel perisai, judul serif), tombol "Hubungi Admin" ke @iD1Lakbr. Pesan penolakan di chat juga memuat admin dan tombolnya.
 - File: web2apk/telegram.py
 - Belum: dicoba di Telegram HP.
+
+## Poin 42: Jumlah APK yang sudah dibuat (26 Des 2026)
+- Hasil: Beranda menampilkan "APK dibuat" (total); diketuk membuka Riwayat APK: total, hari ini, dan 50 APK terbaru (nama, pembuat, versi, ukuran, waktu).
+- Jumlah per pengguna kini menghitung setiap pembuatan. APK lama dihitung dari berkas yang masih ada.
+- File: web2apk/admin.py, web2apk/telegram.py
+- Belum: dicoba di HP.
+
+## Poin 43: Admin bisa hapus riwayat APK (26 Des 2026)
+- Hasil: tiap riwayat punya tombol hapus, ditambah "Hapus semua riwayat"; keduanya perlu ketukan kedua ("Hapus?").
+- Jumlah APK ikut berkurang. Berkas APK di chat dan di HP tidak dihapus.
+- File: web2apk/admin.py

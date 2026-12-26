@@ -311,6 +311,10 @@ def build(q):
         own = f"u{uid}.{name}"  # nama berbeda per pengguna agar tidak tertimpa
         (server.OUT / name).replace(server.OUT / own)
     LAST[uid] = own
+    try:
+        admin.record(uid, server.OUT / own, q)
+    except Exception as e:  # pencatatan gagal tidak boleh menggagalkan APK
+        print("  Gagal mencatat riwayat:", e)
     threading.Thread(target=send_apk, args=(server.OUT / own, uid, q), daemon=True).start()
     return own
 

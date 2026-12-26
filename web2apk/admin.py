@@ -1,5 +1,5 @@
 """Panel admin lokal. Hanya bisa dibuka di HP ini, tidak ikut ke terowongan internet."""
-import html, json, re, threading, urllib.parse
+import html, json, re, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -42,7 +42,7 @@ h1{font-size:21px;line-height:1.25}header p{font-size:13px;color:var(--mute)}
 h2{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.stat svg{color:var(--gold)}.stat b{display:block;font-size:28px;margin-top:8px;line-height:1.1}.stat span{font-size:12px;color:var(--mute)}
+a.stat{color:inherit;text-decoration:none}.stat svg{color:var(--gold)}.stat b{display:block;font-size:28px;margin-top:8px;line-height:1.1}.stat span{font-size:12px;color:var(--mute)}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:14px}
 .field{display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 14px;background:var(--field);border:1px solid var(--line);border-radius:12px;color:var(--mute)}
 .field:focus-within{border-color:var(--gold);color:var(--gold)}
@@ -54,7 +54,8 @@ button:active{transform:scale(.985)}button:focus-visible{outline:2px solid var(-
 .who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{color:var(--mute);font-size:12px}
 .del{width:40px;height:40px;padding:0;flex:none;background:none;border:1px solid #4a2a36;color:var(--bad)}
-.del.arm{width:auto;padding:0 12px;background:var(--bad);color:#210a0e;font-size:13px}
+.del.all{width:100%;height:44px;margin-top:6px;font-size:14px}
+.del.arm:not(.all){width:auto}.del.arm{padding:0 12px;background:var(--bad);color:#210a0e;font-size:13px}
 .note{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;border:1px solid}
 .note.ok{color:var(--ok);background:#12231d;border-color:#24503a}.note.bad{color:var(--bad);background:#241419;border-color:#55303a}
 .empty{text-align:center;color:var(--mute);padding:22px 0;border-top:1px solid var(--line);font-size:14px}
@@ -112,7 +113,7 @@ ICONS = {
 TABS = {"home": ("Beranda", "home"), "add": ("Tambah", "add"),
         "users": ("Pengguna", "users"), "account": ("Info", "user")}
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
-         "settings": "Pengaturan bot disimpan."}
+         "settings": "Pengaturan bot disimpan.", "history": "Riwayat dihapus"}
 
 
 def icon(name):
@@ -134,8 +135,57 @@ def page(body):
             f'<style>{STYLE}</style></head><body><main>{body}</main><script>{SCRIPT}</script></body></html>').encode()
 
 
-def apk_count(uid):
-    return len(list(server.OUT.glob(f"u{uid}.*"))) if server.OUT.is_dir() else 0
+history_lock = threading.Lock()
+
+
+def history():
+    """Semua APK yang pernah dibuat, terbaru di akhir."""
+    try:
+        return json.loads(FILE.with_name("builds.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        # belum ada catatan: ambil dari berkas APK yang sudah ada
+        files = sorted(server.OUT.glob("u*.apk"), key=lambda p: p.stat().st_mtime) if server.OUT.is_dir() else []
+        return [{"uid": p.name.split(".")[0][1:], "name": p.name.split(".", 1)[1][:-4],
+                 "time": p.stat().st_mtime, "size": p.stat().st_size} for p in files]
+
+
+def record(uid, path, info):
+    """Catat satu pembuatan APK."""
+    with history_lock:
+        data = history()
+        if not FILE.with_name("builds.json").is_file():  # berkas baru ini sudah ikut terbaca
+            data = [d for d in data if not (d["uid"] == uid and f"u{uid}.{d['name']}.apk" == path.name)]
+        data.append({"uid": uid, "name": (str(info.get("name") or "").strip() or str(info.get("id") or "Aplikasi"))[:60],
+                     "version": str(info.get("version") or "1.0.0")[:20], "time": time.time(), "size": path.stat().st_size})
+        write_history(data)
+
+
+def write_history(data):
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FILE.with_name("builds.tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    tmp.replace(FILE.with_name("builds.json"))
+
+
+def forget(key):
+    """Hapus satu catatan, atau semuanya dengan "all". Berkas APK tidak disentuh."""
+    with history_lock:
+        write_history([] if key == "all" else [d for d in history() if repr(d["time"]) != key])
+
+
+def delete_form(key, extra="", label="Hapus riwayat"):
+    return (f'<form method="post" action="/history"><input type="hidden" name="key" value="{key}">'
+            f'<button class="del{extra}" aria-label="{label}">{icon("trash")}{label if extra else ""}</button></form>')
+
+
+def apk_row(item, names):
+    size = item["size"]
+    size = f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{max(1, round(size / 1024))} KB"
+    owner = names.get(item["uid"]) or ("Pemilik" if SETTINGS and item["uid"] == SETTINGS.owner() else f"ID {item['uid']}")
+    version = f" &middot; v{html.escape(item['version'])}" if item.get("version") else ""
+    return (f'<div class="user"><div class="ava">{icon("box")}</div><div class="who"><b>{html.escape(item["name"])}</b>'
+            f'<small>{html.escape(owner)}{version} &middot; {size}<br>'
+            f'{time.strftime("%d-%m-%Y, %H:%M", time.localtime(item["time"]))}</small></div>{delete_form(repr(item["time"]))}</div>')
 
 
 def user_row(uid, name, count, removable=True):
@@ -150,16 +200,26 @@ def user_row(uid, name, count, removable=True):
 
 def panel_view(msg="", kind="bad", tab="home", came="home"):
     came = came if came in TABS else "home"  # tab asal sebelum membuka pengaturan
-    tab = tab if tab in TABS or (tab == "bot" and SETTINGS) else "home"
+    tab = tab if tab in TABS or tab == "apk" or (tab == "bot" and SETTINGS) else "home"
     data = users()
-    counts = {uid: apk_count(uid) for uid in data}
+    builds = history()
+    counts = {uid: sum(b["uid"] == uid for b in builds) for uid in data}
+    today = time.strftime("%d-%m-%Y")
+    today_count = sum(time.strftime("%d-%m-%Y", time.localtime(b["time"])) == today for b in builds)
     empty = '<p class="empty">Belum ada pengguna</p>'
     if tab == "home":
         recent = "".join(user_row(u, n, counts[u], False) for u, n in list(data.items())[::-1][:3])
         body = (f'<div class="stats"><div class="stat">{icon("users")}<b>{len(data)}</b><span>Pengguna diizinkan</span></div>'
-                f'<div class="stat">{icon("box")}<b>{sum(counts.values())}</b><span>APK milik pengguna</span></div></div>'
+                f'<a class="stat" href="/?tab=apk">{icon("box")}<b>{len(builds)}</b><span>APK dibuat &rsaquo;</span></a></div>'
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
+    elif tab == "apk":
+        rows = "".join(apk_row(b, data) for b in builds[::-1][:50])
+        body = (f'<div class="stats"><div class="stat">{icon("box")}<b>{len(builds)}</b><span>Total APK</span></div>'
+                f'<div class="stat">{icon("ok")}<b>{today_count}</b><span>Hari ini</span></div></div>'
+                f'<section class="card"><h2>{icon("box")}Riwayat APK</h2>'
+                f'{rows or '<p class="empty">Belum ada APK yang dibuat</p>'}'
+                f'{delete_form("all", " all", "Hapus semua riwayat") if builds else ""}</section>')
     elif tab == "users":
         rows = "".join(user_row(u, n, counts[u]) for u, n in data.items())
         search = (f'<label><span class="field">{icon("search")}<input id="cari" placeholder="Cari nama atau ID" '
@@ -194,7 +254,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home"):
         corner = (f'<a class="close" href="{back}" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true">'
                   '<path d="M6 6l12 12M18 6L6 18"/></svg></a>')
     return page(
-        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
+        f'<header><a class="logo" href="{back}" aria-label="{hint}">{icon("shield")}</a><div><h1>{TABS[tab][0] if tab in TABS else "Riwayat APK" if tab == "apk" else "Pengaturan"}</h1><p>Panel Admin Web2Apk</p></div>'
         f'{corner}</header><div class="bar"></div>'
         f'{note(msg, kind)}{body}<nav aria-label="Menu utama"><div>{links}</div></nav>')
 
@@ -240,6 +300,9 @@ class Admin(BaseHTTPRequestHandler):
             if error:
                 return self.reply(panel_view(error, tab="bot", came=came), 400)
             return self.reply(code=303, to=f"/?tab=bot&ok=settings&from={came}")
+        if self.path == "/history":
+            forget(q.get("key", ""))
+            return self.reply(code=303, to="/?tab=apk&ok=history")
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
