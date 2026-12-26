@@ -5,10 +5,7 @@ TOOLS := python aapt2 javac d8 apksigner keytool cloudflared
 
 # Hanya tampilkan pilihan, tidak menjalankan apa pun
 menu: clear
-	@printf '\n  Web ke APK - pilih salah satu:\n\n'
-	@printf '    make web     Buka di Chrome\n'
-	@printf '    make tele    Jalankan bot Telegram\n'
-	@printf '    make update  Perbarui aplikasi\n\n'
+	@bash menu.sh
 
 # Versi web lokal, dibuka di Chrome
 web: clear deps

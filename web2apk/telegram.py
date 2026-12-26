@@ -157,23 +157,32 @@ def upload(method, field, path, mime, fields, chat):
 BANNER = Path(__file__).resolve().parent / "assets" / "banner.jpg"
 
 WELCOME = """<b>WEB KE APK</b>
-<i>Studio pembuatan aplikasi Android</i>
+<i>Studio Pembuatan Aplikasi Android</i>
 
-Selamat datang. Ubah website atau berkas HTML Anda menjadi aplikasi Android siap pasang dalam beberapa langkah, langsung dari Telegram.
+Selamat datang. Layanan ini mengubah website atau berkas HTML Anda menjadi aplikasi Android yang siap dipasang.
 
-<b>KEUNGGULAN</b>
-<blockquote>Sumber dari tautan, kode HTML, berkas, atau ZIP
-Nama, ikon, ID paket, dan versi sesuai merek Anda
-Izin aplikasi dapat diatur satu per satu
-APK bertanda tangan dan siap dipasang</blockquote>
+<b>LAYANAN</b>
+<blockquote>Sumber dari tautan, kode HTML, berkas proyek, atau ZIP
+Nama, ikon, ID paket, dan versi sesuai identitas Anda
+Pengaturan izin aplikasi secara terperinci
+APK bertanda tangan digital</blockquote>
 
-<b>LANGKAH PENGGUNAAN</b>
-<blockquote><b>1.</b> Buka studio melalui tombol di bawah
+<b>CARA PENGGUNAAN</b>
+<blockquote><b>1.</b> Tekan <b>Buka Studio APK</b>
 <b>2.</b> Pilih sumber konten
 <b>3.</b> Lengkapi identitas dan izin aplikasi
-<b>4.</b> Buat APK, lalu unduh dan pasang</blockquote>
+<b>4.</b> Buat, unduh, lalu pasang APK</blockquote>
 
 <i>Akses terbatas untuk pengguna terdaftar.</i>"""
+
+DENIED = """<b>AKSES BELUM TERSEDIA</b>
+
+Layanan ini hanya untuk pengguna terdaftar.
+
+<b>ID Telegram Anda</b>
+<code>{}</code>
+
+Kirimkan ID tersebut kepada pengelola bot untuk mengajukan akses, lalu tekan /start kembali."""
 
 
 def welcome(chat):
@@ -245,17 +254,30 @@ def greet(chat):
         menu(chat)
         welcome(chat)
     else:
-        api("sendMessage", {"chat_id": chat, "text":
-            f"<b>Akses belum tersedia</b>\n\nID Telegram Anda:\n<code>{chat}</code>\n\n"
-            "Kirimkan ID tersebut kepada pemilik bot untuk mendapatkan akses.", "parse_mode": "HTML"})
+        api("sendMessage", {"chat_id": chat, "text": DENIED.format(chat), "parse_mode": "HTML"})
+
+
+def profile():
+    """Nama perintah dan deskripsi yang tampil sebelum pengguna menekan Start."""
+    api("setMyCommands", {"commands": [{"command": "start", "description": "Buka menu utama"}]})
+    api("setMyShortDescription", {"short_description": "Studio pembuatan aplikasi Android dari website atau HTML."})
+    api("setMyDescription", {"description":
+        "Web ke APK\nUbah website atau berkas HTML menjadi aplikasi Android siap pasang.\n\n"
+        "Tekan Start untuk memulai."})
 
 
 def poll():
     try:
-        api("deleteWebhook")
-        greet(OWNER)
+        # pesan yang masuk saat bot mati dibuang, agar tidak ada balasan mendadak
+        api("deleteWebhook", {"drop_pending_updates": True})
+        profile()
+    except Exception as e:
+        print("  Telegram belum siap (periksa token):", str(e).replace(TOKEN, "***"))
+    try:
+        menu(OWNER)  # memperbarui tombol menu tanpa mengirim pesan
     except Exception:
-        print("  Kirim /start ke bot Anda (pastikan token dan ID benar).")
+        pass
+    print("  Kirim /start ke bot Anda.")
     offset = 0
     while True:
         try:
@@ -267,7 +289,8 @@ def poll():
         for u in updates:
             offset = u["update_id"] + 1
             m = u.get("message", {})
-            if m.get("chat", {}).get("type") != "private":
+            word = (m.get("text") or "").split()
+            if m.get("chat", {}).get("type") != "private" or not word or word[0].split("@")[0] != "/start":
                 continue
             try:
                 greet(str(m["from"]["id"]))

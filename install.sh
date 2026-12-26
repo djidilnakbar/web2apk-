@@ -5,4 +5,5 @@ CMD="${PREFIX:-$HOME/.local}/bin/web2apk"
 if grep -q "dibuat oleh web2apk install" "$CMD" 2>/dev/null; then
   rm -f "$CMD"
 fi
-printf '\n  ✓ Selesai. Web: make web  |  Telegram: make tele\n\n'
+printf '\n  ✓ Pembaruan selesai.\n'
+bash "$(dirname "$0")/menu.sh"
