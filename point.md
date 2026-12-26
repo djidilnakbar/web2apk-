@@ -177,3 +177,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tersisa 1 /start terbaru dan 1 sambutan. APK tetap tidak dihapus.
 - File: web2apk/telegram.py
 - Belum: dicoba dengan bot asli.
+
+## Poin 32: Perintah singkat mw, mt, mu (26 Des 2026)
+- Permintaan: mw = make web, mt = make tele, mu = make update, profesional.
+- Hasil: alias dipasang otomatis oleh menu; tampilan menu memakai mw, mt, mu. Perintah make lama tetap bisa.
+- Aktifkan sekali: `make && source ~/.bashrc`
+- File: menu.sh, README.md
+- Belum: dicoba di Termux.

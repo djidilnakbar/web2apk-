@@ -40,11 +40,13 @@ Alat build dan Android platform diunduh otomatis saat pertama dijalankan.
 
 | Perintah | Fungsi |
 | --- | --- |
-| `make web` | Versi web lokal di Chrome |
-| `make tele` | Bot Telegram dan panel admin |
-| `make update` | Perbarui aplikasi dan lengkapi alat build |
+| `make web` atau `mw` | Versi web lokal di Chrome |
+| `make tele` atau `mt` | Bot Telegram dan panel admin |
+| `make update` atau `mu` | Perbarui aplikasi dan lengkapi alat build |
 | `make edit` | Ubah token atau ID |
 | `make test` | Jalankan tes otomatis |
+
+Perintah singkat `mw`, `mt`, `mu` aktif setelah menjalankan `make && source ~/.bashrc` sekali.
 
 Hentikan dengan `CTRL + C`.
 
