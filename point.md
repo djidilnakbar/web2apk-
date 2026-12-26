@@ -500,3 +500,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: saat ada perubahan tampil dua tombol sejajar. Batal mengembalikan isian semula dan mengunci kolom.
 - File: web2apk/admin.py
 - Diuji di Linux. Belum: dicoba di HP.
+
+## Poin 86: Posisi tombol ditukar (26 Des 2026)
+- Permintaan: tukar posisi tombol.
+- Hasil: Simpan Perubahan di kiri, Batal Perubahan di kanan.
+- File: web2apk/admin.py
+- Diuji di Linux. Belum: dicoba di HP.

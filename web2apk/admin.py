@@ -408,8 +408,8 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                         f'value="{html.escape(SETTINGS.owner())}"')
                 + '<p class="hint">ID ini otomatis menjadi owner.</p>'
                 + f'<input type="hidden" name="from" value="{came}">'
-                + f'<div class="pair acts"><button type="button" id="batal" class="danger" hidden>{icon("bad")}<span>Batal Perubahan</span></button>'
-                + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></div></form>')
+                + f'<div class="pair acts"><button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button>'
+                + f'<button type="button" id="batal" class="danger" hidden>{icon("bad")}<span>Batal Perubahan</span></button></div></form>')
     else:
         info = [("Owner", boss or "Belum diatur"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
