@@ -25,13 +25,31 @@ if [ -n "${PREFIX:-}" ]; then
 fi
 
 # Warna hanya dipakai di terminal
-B="" GOLD="" G="" D="" R=""
-if [ -t 1 ]; then B=$'\e[1m' GOLD=$'\e[38;5;220m' G=$'\e[38;5;84m' D=$'\e[38;5;245m' R=$'\e[0m'; fi
-row() { printf '  %s%-4s%s%s%-13s%s: %s\n' "$G$B" "$1" "$R" "$D" "$2" "$R" "$3"; }
-line='------------------------------------'
+B="" R="" GOLD="" LIGHT="" DEEP="" GREEN="" CYAN="" PINK="" GREY="" WHITE=""
+if [ -t 1 ]; then
+  e=$'\e[38;5;'
+  B=$'\e[1m' R=$'\e[0m'
+  GOLD="${e}220m" LIGHT="${e}229m" DEEP="${e}178m" GREEN="${e}84m" CYAN="${e}87m"
+  PINK="${e}212m" GREY="${e}245m" WHITE="${e}255m"
+fi
+line='══════════════════════════════════'   # lebar isi bingkai: 34 kolom
+edge() { printf '  %s%s%s%s%s\n' "$DEEP" "$1" "$line" "$2" "$R"; }
+side() { printf '  %s║%s%b%s║%s\n' "$DEEP" "$R" "$1" "$DEEP" "$R"; }
+# warna, tanda, perintah singkat, keterangan, perintah lengkap
+row() { side "$(printf ' %s%s %s%s %s%-14s  %s%-11s %s' "$1$B" "$2" "$3" "$R" "$WHITE" "$4" "$GREY" "$5" "$R")"; }
+blank() { side '                                  '; }
 
-printf '\n  %sWEB2APK%s\n  %s%s%s\n' "$GOLD$B" "$R" "$GOLD" "$line" "$R"
-row mw "make web" "Buka di Chrome"
-row mt "make tele" "Bot Telegram"
-row mu "make update" "Perbarui"
-printf '  %s%s%s\n\n' "$GOLD" "$line" "$R"
+printf '\n'
+edge ╔ ╗
+blank
+side "        ${GOLD}${B}◆  ${LIGHT}W E B 2 A P K  ${GOLD}◆${R}       "
+side "     ${GREY}Website menjadi aplikasi${R}     "
+blank
+edge ╠ ╣
+blank
+row "$CYAN" "◈" mw "Buka di Chrome" "make web"
+row "$GREEN" "●" mt "Bot Telegram" "make tele"
+row "$PINK" "↻" mu "Perbarui" "make update"
+blank
+edge ╚ ╝
+printf '\n'

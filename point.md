@@ -458,3 +458,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: susunan ringkas seperti semula, warna emas pada judul dan garis. mk dan make menampilkan menu yang sama. Menggantikan susunan Poin 76.
 - File: menu.sh
 - Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 79: Menu berwarna-warni (26 Des 2026)
+- Permintaan: perbagus tampilan menu, sangat profesional dan berwarna-warni.
+- Hasil: susunan ringkas tetap; judul dan garis bergradasi, tiap baris punya tanda dan warna sendiri.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 80: Menu bingkai emas (26 Des 2026)
+- Permintaan: sangat profesional dan sangat mewah.
+- Hasil: menu dalam bingkai emas ganda, judul di tengah, pilihan berwarna. Lebar 38 kolom.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
