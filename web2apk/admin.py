@@ -172,6 +172,7 @@ select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}
 .pair{display:flex;gap:10px}.pair button{flex:1;min-width:0;min-height:50px;padding:12px 6px;gap:7px;font-size:14px;white-space:nowrap}
 .pair button svg{width:18px;height:18px}.pair .danger{border:1px solid #4a2a36}
+.pair form{flex:1;display:flex}.pair .ghost{border:1px solid #d8b56a66}.pair.gap{margin-top:10px}
 select:focus{outline:0;border-color:var(--gold)}
 label.off .field{position:relative;border-color:#d8b56a66;background:linear-gradient(110deg,#d8b56a1f,#d8b56a0a);color:var(--gold)}
 label.off .field>svg:not(.inf),label.off input{visibility:hidden}
@@ -215,8 +216,8 @@ const a=sel.form.elements.amount;let last=a.value;
 const sync=()=>{const off=sel.value==='permanen';
 if(off&&!a.disabled){last=a.value;a.value=''}else if(!off&&a.disabled)a.value=last;
 a.disabled=off;a.closest('label').classList.toggle('off',off);
-const add=sel.form.querySelector('button[value=add]'),sub=sel.form.querySelector('button[value=sub]');
-if(add)add.lastChild.textContent=off?'Jadikan permanen':'Tambah waktu';if(sub)sub.hidden=off};
+const add=sel.form.querySelector('button[value=add]'),sub=sel.form.querySelector('button[value=sub]'),set=document.querySelector('button[value=set]');
+if(add)add.lastChild.textContent=off?'Jadikan permanen':'Tambah waktu';if(sub)sub.hidden=off;if(set&&sel.form.getAttribute('id')==='waktu')set.hidden=off};
 sel.addEventListener('change',sync);addEventListener('pageshow',sync);sync()});
 const clocks=[...document.querySelectorAll('b[data-until],small[data-until],i[data-until]')];
 const two=n=>String(n).padStart(2,'0');let due=false;
@@ -237,6 +238,7 @@ if(f.elements.do&&f.elements.do.value==='forever')return['Jadikan permanen?','Ak
 const less=b.name==='less'||b.value==='sub',quick=b.name==='less'||b.name==='quick';
 const n=Number(quick?b.value:f.elements.amount.value),unit=quick?'hari':f.elements.unit.value;
 if(!n)return null;
+if(b.value==='set')return['Atur waktu?','Sisa waktu akan diganti menjadi '+n+' '+unit+', dihitung mulai sekarang.',false];
 const over=less&&n*SIZE[unit]>=(Number(f.dataset.until)-Date.now()/1000);
 return[less?'Kurangi waktu?':'Tambah waktu?',n+' '+unit+(less?' akan dikurangi.':' akan ditambahkan.')+(over?' Sisa waktu habis dan akses langsung berakhir.':''),less]}
 function ask(title,text,risk,ok){
@@ -270,7 +272,8 @@ TABS = {"home": ("Beranda", "home"), "users": ("Pengguna", "users"), "account": 
 VIEWS = (*TABS, "add")  # "add" adalah sub-tab di dalam Pengguna
 NOTES = {"add": "Akses berhasil diberikan", "remove": "Akses pengguna dicabut",
          "settings": "Pengaturan bot disimpan.", "time": "Masa aktif diperbarui",
-         "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri"}
+         "plus": "Waktu berhasil ditambahkan", "minus": "Waktu berhasil dikurangi", "end": "Akses telah diakhiri",
+         "set": "Waktu berhasil diatur"}
 
 
 def icon(name):
@@ -314,15 +317,16 @@ def time_card(uid):
     take = ('<button class="danger" name="do" value="sub">'
             f'{icon("minus")}Kurangi waktu</button>') if running else ""
     stop = (f'<form method="post" action="/time">{hidden}<input type="hidden" name="do" value="end">'
-            '<button class="danger wide">Akhiri akses sekarang</button></form>'
+            f'<button class="danger">{icon("bad")}Akhiri akses</button></form>'
             if kind != "bad" else "")
     return (f'<section class="card"><h2>{icon("clock")}Masa aktif</h2>'
             f'<div class="info"><span>Status</span><b class="{kind}"{live(uid)}>{text}</b></div>'
             f'<div class="info"><span>Berakhir</span><b>{end}</b></div></section>'
             f'<section class="card"><h2>{icon("clock")}Atur waktu</h2><p class="hint">{hint}</p>'
-            f'<form method="post" action="/time" data-until="{int(until or 0)}">{hidden}<div class="two">'
+            f'<form id="waktu" method="post" action="/time" data-until="{int(until or 0)}">{hidden}<div class="two">'
             + field("Jumlah", "clock", 'name="amount" inputmode="numeric" pattern="[0-9]{1,4}" placeholder="0" required', INF)
-            + unit_select(permanent=until is not None) + f'</div><div class="pair"><button name="do" value="add">{icon("add")}Tambah waktu</button>{take}</div></form>{stop}</section>')
+            + unit_select(permanent=until is not None) + f'</div><div class="pair"><button name="do" value="add">{icon("add")}Tambah waktu</button>{take}</div></form><div class="pair gap">'
+            f'<button class="ghost" form="waktu" name="do" value="set">{icon("clock")}Atur waktu</button>{stop}</div></section>')
 
 
 def live(uid):
@@ -450,7 +454,7 @@ class Admin(BaseHTTPRequestHandler):
             if uid not in users():
                 return self.reply(panel_view("Pengguna tidak ditemukan", tab="users"), 404)
             action, done = q.get("do", ""), "time"
-            if action == "forever" or (action == "add" and q.get("unit") == "permanen"):
+            if action == "forever" or (action in ("add", "set") and q.get("unit") == "permanen"):
                 set_expiry(uid, None)
             elif action == "end":
                 set_expiry(uid, time.time())
@@ -462,11 +466,13 @@ class Admin(BaseHTTPRequestHandler):
                           else seconds(q.get("amount", ""), q.get("unit", "")))
                 if not amount:
                     return self.reply(panel_view("Jumlah waktu harus lebih dari 0", tab="user", uid=uid), 400)
-                if not less:
+                if action == "set":
+                    set_expiry(uid, time.time() + amount)
+                elif not less:
                     extend(uid, amount)
                 elif not reduce(uid, amount):
                     return self.reply(panel_view("Tidak ada sisa waktu untuk dikurangi", tab="user", uid=uid), 400)
-                done = "minus" if less else "plus"
+                done = "set" if action == "set" else "minus" if less else "plus"
         self.reply(code=303, to=f"/?tab=user&uid={uid}&ok={done}")
 
     def do_POST(self):

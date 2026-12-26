@@ -385,3 +385,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: pilihan Satuan berisi Detik di Tambah pengguna dan Atur waktu. Bot bisa terlambat beberapa detik mencabut akses.
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 67: Tombol Atur waktu (26 Des 2026)
+- Permintaan: sisa waktu (misalnya 10 hari) bisa diganti langsung, misalnya jadi 1 jam; tombol di sebelah akhiri akses, sangat profesional.
+- Hasil: isi Jumlah dan Satuan, tekan "Atur waktu", Oke: sisa waktu diganti, dihitung dari sekarang. Bersebelahan dengan "Akhiri akses".
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
