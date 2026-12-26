@@ -391,3 +391,22 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: isi Jumlah dan Satuan, tekan "Atur waktu", Oke: sisa waktu diganti, dihitung dari sekarang. Bersebelahan dengan "Akhiri akses".
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 68: Tombol Atur waktu dibuat sejajar (26 Des 2026)
+- Permintaan: Tambah, Kurangi, Atur waktu, dan Akhiri akses sejajar dengan jarak sama, sangat profesional.
+- Hasil: susunan 2x2, lebar dan tinggi sama, jarak 10px mendatar dan tegak.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 69: ID pemilik otomatis jadi owner (26 Des 2026)
+- Permintaan: ID yang diisi di "ID Telegram pemilik" otomatis menjadi owner, sangat profesional.
+- Hasil: tampil paling atas di daftar pengguna dengan "Owner (permanen)", tidak bisa dihapus atau diatur waktunya.
+- Owner lama kembali ke status sebelumnya jika ada di daftar; jika tidak, aksesnya hilang.
+- File: web2apk/admin.py
+- Diuji di browser Chromium (bot tiruan). Belum: dicoba di HP.
+
+## Poin 70: Label cukup "Owner" (26 Des 2026)
+- Permintaan: hapus kata (permanen), cukup Owner, sangat profesional.
+- Hasil: label menjadi "Owner" di daftar, detail, dan pengaturan bot. Tulisan Owner tidak diulang jika owner tanpa nama.
+- File: web2apk/admin.py
+- Diuji di browser Chromium (bot tiruan). Belum: dicoba di HP.

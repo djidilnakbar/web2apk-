@@ -41,7 +41,13 @@ def set_expiry(uid, until):
     tmp.replace(FILE.with_name("expiry.json"))
 
 
+def owner():
+    return SETTINGS.owner() if SETTINGS else ""
+
+
 def expired(uid):
+    if uid and uid == owner():
+        return False  # owner selalu permanen
     try:
         until = expiry().get(uid)
     except (OSError, ValueError):
@@ -84,6 +90,8 @@ def remaining(left):
 
 def status(uid):
     """(kelas warna, teks ringkas)"""
+    if uid and uid == owner():
+        return "warn", "Owner"
     until = expiry().get(uid)
     if until is None:
         return "ok", "Permanen"
@@ -170,9 +178,10 @@ select{width:100%;margin-top:6px;padding:14px;background:var(--field);border:1px
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#f1f2f7!important;-webkit-box-shadow:0 0 0 1000px #0d1019 inset!important;caret-color:#f1f2f7;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}
-.pair{display:flex;gap:10px}.pair button{flex:1;min-width:0;min-height:50px;padding:12px 6px;gap:7px;font-size:14px;white-space:nowrap}
+.pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}.pair button{width:100%;min-width:0;height:50px;padding:12px 6px;gap:7px;font-size:14px;white-space:nowrap}
 .pair button svg{width:18px;height:18px}.pair .danger{border:1px solid #4a2a36}
-.pair form{flex:1;display:flex}.pair .ghost{border:1px solid #d8b56a66}.pair.gap{margin-top:10px}
+.pair form{display:flex;min-width:0}
+@media (max-width:340px){.pair button{font-size:12px;gap:4px;padding:12px 2px}.pair button svg{width:14px;height:14px}}.pair .ghost{border:1px solid #d8b56a66}.pair.gap{margin-top:10px}
 select:focus{outline:0;border-color:var(--gold)}
 label.off .field{position:relative;border-color:#d8b56a66;background:linear-gradient(110deg,#d8b56a1f,#d8b56a0a);color:var(--gold)}
 label.off .field>svg:not(.inf),label.off input{visibility:hidden}
@@ -305,6 +314,10 @@ INF = '<svg class="inf" viewBox="0 0 24 24" role="img" aria-label="Tanpa batas">
 
 
 def time_card(uid):
+    if uid == owner():
+        return (f'<section class="card"><h2>{icon("shield")}Owner</h2>'
+                '<div class="info"><span>Status</span><b class="warn">Owner</b></div>'
+                '<p class="hint">Diatur dari ID owner di pengaturan bot.</p></section>')
     until = expiry().get(uid)
     kind, text = status(uid)
     end = "Tidak dibatasi" if until is None else date(until)
@@ -331,11 +344,12 @@ def time_card(uid):
 
 def live(uid):
     """Atribut agar hitung mundur berjalan sendiri di halaman."""
-    until = expiry().get(uid)
+    until = None if uid == owner() else expiry().get(uid)
     return "" if until is None or until <= time.time() else f' data-until="{int(until)}"'
 
 
 def user_row(uid, name, removable=True):
+    removable = removable and uid != owner()
     label = name or "Tanpa nama"
     key = html.escape(f"{label} {uid}".lower())
     safe = html.escape(uid)
@@ -343,14 +357,20 @@ def user_row(uid, name, removable=True):
               f'<button class="del" aria-label="Hapus akses">{icon("trash")}</button></form>') if removable else ""
     return (f'<div class="user" data-q="{key}"><a class="open" href="/?tab=user&uid={safe}"><div class="ava">{html.escape(label[0].upper())}</div>'
             f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe}</small>'
-            f'<small class="tag {status(uid)[0]}"{live(uid)}>{status(uid)[1]}</small></div>'
+            + ('' if uid == owner() and label == 'Owner' else f'<small class="tag {status(uid)[0]}"{live(uid)}>{status(uid)[1]}</small>')
+            + f'</div>'
             f'<span class="go">&rsaquo;</span></a>{button}</div>')
 
 
 def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     came = came if came in VIEWS else "home"  # tab asal sebelum membuka pengaturan
-    tab = tab if tab in VIEWS or (tab == "user" and uid in users()) or (tab == "bot" and SETTINGS) else "home"
-    data = users()
+    boss = owner()
+    everyone = users()
+    if boss:
+        name = everyone.pop(boss, "") or "Owner"
+        everyone = {boss: name, **everyone}
+    tab = tab if tab in VIEWS or (tab == "user" and uid in everyone) or (tab == "bot" and SETTINGS) else "home"
+    data = everyone
     uid = uid if tab == "user" else ""
     empty = '<p class="empty">Belum ada pengguna</p>'
     if tab == "home":
@@ -359,7 +379,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 f'<div class="stat">{icon("clock")}<b>{sum(expired(u) for u in data)}</b><span>Waktu habis</span></div></div>'
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
-        ends = [t for u, t in expiry().items() if u in data and t > time.time()]
+        ends = [t for u, t in expiry().items() if u in data and u != boss and t > time.time()]
         body += f'<i hidden data-until="{min(ends)}"></i>' if ends else ""
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
@@ -387,6 +407,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                         f'value="{html.escape(SETTINGS.masked())}"')
                 + field("ID Telegram pemilik", "user", 'name="owner" inputmode="numeric" pattern="[0-9]{5,15}" required readonly placeholder="Masukkan ID..." '
                         f'value="{html.escape(SETTINGS.owner())}"')
+                + '<p class="hint">ID ini otomatis menjadi owner.</p>'
                 + f'<input type="hidden" name="from" value="{came}">'
                 + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
     else:
@@ -492,8 +513,10 @@ class Admin(BaseHTTPRequestHandler):
         uid = q.get("id", "")
         if not re.fullmatch(r"[0-9]{5,15}", uid):
             return self.reply(panel_view("ID harus berupa angka", tab="add"), 400)
-        if self.path == "/time":
+        if self.path == "/time" and uid != owner():
             return self.change_time(uid, q)
+        if uid == owner():
+            return self.reply(panel_view("ID ini adalah owner", tab="users"), 400)
         with lock:
             data = users()
             if self.path == "/add":
