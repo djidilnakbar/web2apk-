@@ -785,3 +785,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan memudar 0,5 detik di Poin 129. APK lama harus dibuat ulang.
 - File: web2apk/templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 131: Loading screen wajib 3 detik (26 Des 2026)
+- Permintaan: wajib 3 detik, sangat profesional.
+- Hasil: splash foto dan HTML total 3 detik (2,7 detik tampil + 0,3 detik memudar). Loading di Termux minimal 3 detik (lebih lama jika sambungan belum siap).
+- Menggantikan durasi 5 detik di Poin 129 dan 130. APK lama harus dibuat ulang.
+- File: MainActivity.java, telegram.py, ui/app.js, ui/index.html
+- Belum: APK dibuat dan dicoba di HP.

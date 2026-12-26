@@ -482,7 +482,7 @@ def estimate(stage, seconds):
     return int(low + (high - low) * seconds / (seconds + 12))
 
 
-LOADING_SECONDS = 5  # layar loading wajib tampil selama ini
+LOADING_SECONDS = 3  # layar loading wajib tampil selama ini
 
 
 @contextmanager
@@ -517,7 +517,7 @@ def loading():
     ok = False
     try:
         yield
-        # tahan panel sampai genap 5 detik, termasuk meluncur ke 100% (0,02 dtk per %) dan jeda 0,8 dtk
+        # tahan panel sampai genap 3 detik, termasuk meluncur ke 100% (0,02 dtk per %) dan jeda 0,8 dtk
         rest = LOADING_SECONDS - 0.8 - (100 - shown[0]) * 0.02 - (time.time() - start)
         time.sleep(max(rest, 0))
         ok = True
