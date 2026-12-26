@@ -571,7 +571,8 @@ def prepare():
             menu(chat)
         except Exception:
             pass  # pengguna belum pernah membuka bot
-    print("  Kirim /start ke bot Anda.")
+    admin.row("\u27a4", "Langkah", "Kirim /start ke bot", admin.VIOLET)
+    print(f"\n{admin.rule()}\n  {admin.paint('Tekan CTRL + C untuk berhenti', admin.GREY)}")
 
 
 def poll():
@@ -620,13 +621,13 @@ def main():
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     proc, LINK = tunnel(server.PORT)
-    print("\n  Web2Apk aktif di Telegram\n  Berhenti: CTRL + C")
     admin.SETTINGS = Settings()
+    admin.banner(OWNER)
     admin.start()
     try:
         poll()
     except KeyboardInterrupt:
-        print("\n  Dihentikan\n")
+        print(f"\n\n  {admin.paint(chr(0x25a0) + ' Bot dihentikan', 210, True)}\n")
     finally:
         proc.terminate()
 

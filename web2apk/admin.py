@@ -314,10 +314,6 @@ INF = '<svg class="inf" viewBox="0 0 24 24" role="img" aria-label="Tanpa batas">
 
 
 def time_card(uid):
-    if uid == owner():
-        return (f'<section class="card"><h2>{icon("shield")}Owner</h2>'
-                '<div class="info"><span>Status</span><b class="warn">Owner</b></div>'
-                '<p class="hint">Diatur dari ID owner di pengaturan bot.</p></section>')
     until = expiry().get(uid)
     kind, text = status(uid)
     end = "Tidak dibatasi" if until is None else date(until)
@@ -344,12 +340,11 @@ def time_card(uid):
 
 def live(uid):
     """Atribut agar hitung mundur berjalan sendiri di halaman."""
-    until = None if uid == owner() else expiry().get(uid)
+    until = expiry().get(uid)
     return "" if until is None or until <= time.time() else f' data-until="{int(until)}"'
 
 
 def user_row(uid, name, removable=True):
-    removable = removable and uid != owner()
     label = name or "Tanpa nama"
     key = html.escape(f"{label} {uid}".lower())
     safe = html.escape(uid)
@@ -357,8 +352,7 @@ def user_row(uid, name, removable=True):
               f'<button class="del" aria-label="Hapus akses">{icon("trash")}</button></form>') if removable else ""
     return (f'<div class="user" data-q="{key}"><a class="open" href="/?tab=user&uid={safe}"><div class="ava">{html.escape(label[0].upper())}</div>'
             f'<div class="who"><b>{html.escape(label)}</b><small>ID {safe}</small>'
-            + ('' if uid == owner() and label == 'Owner' else f'<small class="tag {status(uid)[0]}"{live(uid)}>{status(uid)[1]}</small>')
-            + f'</div>'
+            f'<small class="tag {status(uid)[0]}"{live(uid)}>{status(uid)[1]}</small></div>'
             f'<span class="go">&rsaquo;</span></a>{button}</div>')
 
 
@@ -366,9 +360,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
     came = came if came in VIEWS else "home"  # tab asal sebelum membuka pengaturan
     boss = owner()
     everyone = users()
-    if boss:
-        name = everyone.pop(boss, "") or "Owner"
-        everyone = {boss: name, **everyone}
+    everyone.pop(boss, None)  # owner bukan pengguna: tidak didaftar dan tidak dihitung
     tab = tab if tab in VIEWS or (tab == "user" and uid in everyone) or (tab == "bot" and SETTINGS) else "home"
     data = everyone
     uid = uid if tab == "user" else ""
@@ -379,7 +371,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 f'<div class="stat">{icon("clock")}<b>{sum(expired(u) for u in data)}</b><span>Waktu habis</span></div></div>'
                 f'<section class="card"><h2>{icon("users")}Pengguna terbaru</h2>{recent or empty}'
                 '<a class="link" href="/?tab=users"><span>Lihat semua pengguna</span><span>&rsaquo;</span></a></section>')
-        ends = [t for u, t in expiry().items() if u in data and u != boss and t > time.time()]
+        ends = [t for u, t in expiry().items() if u in data and t > time.time()]
         body += f'<i hidden data-until="{min(ends)}"></i>' if ends else ""
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
@@ -411,7 +403,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 + f'<input type="hidden" name="from" value="{came}">'
                 + f'<button type="button" id="ubah">{icon("ok")}<span>Edit Perubahan</span></button></form>')
     else:
-        info = [("Peran", "Administrator"), ("Alamat panel", f"localhost:{PORT}"),
+        info = [("Owner", boss or "Belum diatur"), ("Alamat panel", f"localhost:{PORT}"),
                 ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
@@ -516,7 +508,7 @@ class Admin(BaseHTTPRequestHandler):
         if self.path == "/time" and uid != owner():
             return self.change_time(uid, q)
         if uid == owner():
-            return self.reply(panel_view("ID ini adalah owner", tab="users"), 400)
+            return self.reply(panel_view("ID ini sudah menjadi owner", tab="add"), 400)
         with lock:
             data = users()
             if self.path == "/add":
@@ -546,12 +538,38 @@ def copy(text):
     return True
 
 
+# Tampilan terminal (Termux). Warna hanya dipakai jika keluaran berupa layar.
+GOLD, GREEN, CYAN, PINK, VIOLET, WHITE, GREY = 220, 84, 87, 212, 141, 255, 245
+
+
+def paint(text, color, bold=False):
+    if not sys.stdout.isatty():
+        return text
+    return f"\033[{'1;' if bold else ''}38;5;{color}m{text}\033[0m"
+
+
+def rule():
+    """Garis pemisah bergradasi emas, merah muda, ungu, dan biru."""
+    return "  " + "".join(paint("\u2501" * 6, c) for c in (220, 215, 212, 141, 111, 87))
+
+
+def row(mark, label, value, color):
+    print(f"  {paint(mark, color)} {paint(f'{label:<8}', GREY)}{paint(value, color, True)}")
+
+
+def banner(owner_id):
+    print(f"\n{rule()}\n  {paint(chr(0x25c6), GOLD)} {paint('W E B 2 A P K', GOLD, True)}"
+          f"\n  {paint('Panel Bot Telegram', GREY)}\n{rule()}\n")
+    row("\u25cf", "Status", "Aktif", GREEN)
+    row("\u2605", "Owner", owner_id, GOLD)
+
+
 def start():
     global PORT
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Admin)
     PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://localhost:{PORT}"
-    print(f"\n  Panel admin: {url}")
+    row("\u25c8", "Panel", url, CYAN)
     if copy(url):
-        print("  \033[32m\u2713 Tautan otomatis tersalin\033[0m")
+        row("\u2713", "Tautan", "Tersalin otomatis", PINK)

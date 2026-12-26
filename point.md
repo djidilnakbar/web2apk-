@@ -417,3 +417,20 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Pesan lama owner perlu /start sekali setelah pembaruan.
 - File: web2apk/telegram.py
 - Belum: dicoba dengan bot asli.
+
+## Poin 72: Owner tidak masuk daftar pengguna (26 Des 2026)
+- Permintaan: Owner jangan ditaruh di pengguna; ID di pengaturan otomatis jadi owner, sangat profesional.
+- Hasil: owner tidak tampil dan tidak dihitung di Beranda maupun Pengguna. Owner hanya terlihat di tab Info. Menambah ID owner sebagai pengguna ditolak. Menggantikan tampilan daftar di Poin 69.
+- File: web2apk/admin.py
+
+## Poin 73: Tampilan terminal berwarna (26 Des 2026)
+- Permintaan: jadi owner cukup memasukkan ID Telegram di pengaturan bot; teks sangat profesional, rapi, mewah, berwarna-warni.
+- Hasil: teks awal make tele dirapikan: judul, garis gradasi, baris Status, Owner, Panel, Tautan, Langkah. Owner sudah otomatis dari ID di pengaturan bot (Poin 69, 72).
+- File: web2apk/admin.py, web2apk/telegram.py
+- Belum: dicoba di Termux.
+
+## Poin 74: Tampilan mode web (26 Des 2026)
+- Permintaan: perbagus teks layar "Web2Apk aktif", sangat profesional.
+- Hasil: gaya sama dengan mode bot (judul, garis gradasi, Status, Alamat, Berhenti); kolom diratakan.
+- File: web2apk/server.py, web2apk/admin.py
+- Belum: dicoba di Termux.
