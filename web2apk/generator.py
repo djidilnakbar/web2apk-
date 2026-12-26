@@ -13,9 +13,11 @@ PERMS = {"camera": ["CAMERA"], "mic": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"],
          "location": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
          "notification": ["POST_NOTIFICATIONS"],
          "media": ["READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE:32"],
+         "file": ["READ_EXTERNAL_STORAGE:32", "WRITE_EXTERNAL_STORAGE:29", "MANAGE_EXTERNAL_STORAGE"],
          "bluetooth": ["BLUETOOTH_CONNECT", "BLUETOOTH:30"],
          "vibrate": ["VIBRATE"], "network": ["ACCESS_NETWORK_STATE"], "awake": ["WAKE_LOCK"]}
 LOCAL = "appassets.androidplatform.net"
+ORIENT = {"portrait": "portrait", "landscape": "sensorLandscape", "auto": "fullSensor"}
 
 JAVA = (Path(__file__).parent / "templates/MainActivity.java").read_text(encoding="utf-8")
 
@@ -48,6 +50,7 @@ def main():
     ap.add_argument("--id", required=True, help="contoh: com.saya.app")
     ap.add_argument("--perm", default="", help=",".join(PERMS))
     ap.add_argument("--out", default="project")
+    ap.add_argument("--orient", default="auto", choices=list(ORIENT))
     a = ap.parse_args()
 
     if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", a.id):
@@ -79,7 +82,7 @@ def main():
             shutil.copy(h, main_dir / "assets/index.html")
 
     uses = ""
-    for entry in ["INTERNET"] + [n for p in perms for n in PERMS[p]]:
+    for entry in dict.fromkeys(["INTERNET"] + [n for p in perms for n in PERMS[p]]):
         n, _, max_sdk = entry.partition(":")
         limit = f' android:maxSdkVersion="{max_sdk}"' if max_sdk else ""
         uses += f'    <uses-permission android:name="android.permission.{n}"{limit}/>\n'
@@ -92,7 +95,8 @@ def main():
 {uses}{features}    <application android:label={quoteattr(label)}
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+            android:screenOrientation="{ORIENT[a.orient]}"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

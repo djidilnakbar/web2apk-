@@ -46,7 +46,7 @@ function loading(b){
   });
 }
 const busy=b=>{loading(b);$("make").disabled=b;$("make").innerHTML=(b?spin:bolt)+"<span>"+(b?"Sedang membuat APK":"Buat APK")+"</span>"};
-let icon=null;
+let icon=null,splash=null;
 // "https://" tampil sebagai label tetap, jadi kolom hanya berisi sisa alamat
 const PRE="https://",fixUrl=v=>v.replace(/\s/g,"").replace(/^(?:https?:\/*|[a-z]{0,6}:?\/\/|\/+)+/i,"");
 const siteUrl=()=>$("url").value?PRE+$("url").value:"";
@@ -151,7 +151,7 @@ function finish(j){
 $("again").onclick=()=>{
   for(const k of ["url","code","files","icon","vcode"])$(k).value="";
   $("name").value="App Saya";$("id").value="com.saya.app";$("ver").value="1.0.0";
-  icon=null;$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display="";
+  clearSplash();document.querySelector("[name=orient][value=auto]").checked=true;icon=null;$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display="";
   boxes.forEach(c=>c.checked=false);label();
   $("url").oninput();$("code").oninput();$("files").onchange();
   $("done").hidden=true;$("done").parentElement.classList.remove("finished");say("");tab("url");go(0);
@@ -216,13 +216,28 @@ $("icon").onchange=()=>{
   img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
 };
+const clearSplash=()=>{splash=null;$("splash").value="";$("splashimg").hidden=true;$("splashimg").removeAttribute("src");$("splashph").style.display="";$("nosplash").hidden=true};
+$("nosplash").onclick=clearSplash;
+$("splash").onchange=()=>{
+  const f=$("splash").files[0];if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL("image/jpeg",.88);splash=url.split(",")[1];
+    $("splashimg").src=url;$("splashimg").hidden=false;$("splashph").style.display="none";$("nosplash").hidden=false;URL.revokeObjectURL(img.src);
+  };
+  img.onerror=()=>say("Foto tidak bisa dibaca, pilih JPG atau PNG",true);
+  img.src=URL.createObjectURL(f);
+};
 $("make").onclick=async()=>{
   busy(true);say("");
   try{
     const r=await fetch("/build",{method:"POST",headers:{"X-W2A":"1"},body:JSON.stringify({job:loading.job,
       url:mode==="url"?siteUrl():"",code:mode==="code"?$("code").value:"",
       files:mode==="files"?await Promise.all([...$("files").files].map(read)):[],
-      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
+      name:$("name").value.trim(),id:$("id").value.trim(),version:$("ver").value.trim(),vcode:$("vcode").value.trim(),icon,splash,orient:document.querySelector("[name=orient]:checked").value,perms:boxes.filter(c=>c.checked).map(c=>c.value)})});
     const j=await r.json();
     if(j.error)throw Error(j.error);
     await loading.done();finish(j);location.href=j.apk;

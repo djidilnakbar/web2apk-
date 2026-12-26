@@ -87,7 +87,8 @@ def build(q):
         t = Path(tmp)
         proj = t / "project"
         args = ["--name=" + q.get("name", ""), "--id=" + q.get("id", ""),
-                "--perm=" + ",".join(q.get("perms", [])), f"--out={proj}"]
+                "--perm=" + ",".join(q.get("perms", [])), f"--out={proj}",
+                f"--orient={q.get('orient') or 'auto'}"]
         if modes[0]:
             args.append("--url=" + q["url"])
         else:
@@ -113,6 +114,12 @@ def build(q):
         manifest = main / "AndroidManifest.xml"
         manifest.write_text(manifest.read_text(encoding="utf-8").replace(
             "<manifest ", f'<manifest package="{q["id"]}" ', 1), encoding="utf-8")
+        if q.get("splash"):
+            jpg = base64.b64decode(q["splash"])
+            if not jpg.startswith(b"\xff\xd8"):
+                raise RuntimeError("Foto splash screen tidak valid")
+            (main / "assets").mkdir(exist_ok=True)
+            (main / "assets/w2a_splash.jpg").write_bytes(jpg)
         step(1)
         res_zip = None
         if q.get("icon"):

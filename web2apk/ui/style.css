@@ -147,3 +147,14 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active,select:-webkit-autofill,select:-webkit-autofill:hover,select:-webkit-autofill:focus,select:-webkit-autofill:active{-webkit-text-fill-color:#eef0f6!important;-webkit-box-shadow:0 0 0 1000px #0b0e17 inset!important;caret-color:#eef0f6;transition:background-color 99999s ease-out,color 99999s ease-out}
 select option{background:#131723;color:#f1f2f7}
 ::selection{background:#d8b56a59;color:#fff}
+
+#nosplash{display:block;margin:-4px 0 12px auto;width:auto;padding:7px 14px;border-radius:10px;border:1px solid rgba(240,138,149,.45);background:none;color:#f08a95;font-size:12px;font-weight:600}
+#nosplash[hidden]{display:none}
+
+.orient{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:0;padding:0;margin:0 0 14px;min-width:0}
+.orient legend{font-size:13px;color:var(--mute);margin-bottom:6px}
+.orient label{position:relative;cursor:pointer}.orient input{position:absolute;opacity:0;width:1px;height:1px}
+.orient span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid #242a3a;border-radius:12px;background:#0b0e17;color:var(--mute);font-size:12px;font-weight:600}
+.orient svg{width:24px;height:24px}
+.orient input:checked+span{border-color:var(--gold);color:var(--gold);background:#d8b56a14}
+.orient input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}

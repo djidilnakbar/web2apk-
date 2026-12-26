@@ -548,3 +548,22 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tombol kecil di kanan nama dan ID; kotak "Blokir" di bawah dihapus. Dialog Batal/Oke tetap.
 - File: web2apk/admin.py
 - Belum: dicoba di HP.
+
+## Poin 94: Izin File (26 Des 2026)
+- Permintaan: tambahkan izin file.
+- Hasil: pilihan "File" di Izin aplikasi. Android 11 ke atas membuka layar "Akses semua file" saat aplikasi dibuka, selama belum diaktifkan.
+- Catatan: Google Play membatasi izin akses semua file. Unggah file lewat tombol di website sudah bisa tanpa izin ini.
+- File: web2apk/generator.py, templates/MainActivity.java, ui/index.html
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 95: Splash screen pakai foto (26 Des 2026)
+- Permintaan: splash screen pakai foto, sangat profesional.
+- Hasil: di Identitas aplikasi ada pilihan "Splash screen" (opsional, bisa dihapus). Di APK foto tampil layar penuh minimal 2 detik lalu memudar; maksimal 8 detik jika halaman lambat.
+- File: web2apk/ui/index.html, app.js, style.css, server.py, templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 96: Orientasi layar (26 Des 2026)
+- Permintaan: tetap tegak, kunci lanskap, atau otomatis mengikuti putaran HP, sangat profesional.
+- Hasil: pilihan "Orientasi layar" di Identitas aplikasi (bawaan: Otomatis). Lanskap bisa berbalik kiri/kanan. Otomatis tetap berputar walau rotasi HP dikunci.
+- File: web2apk/generator.py, server.py, ui/index.html, app.js, style.css
+- Belum: APK dibuat dan dicoba di HP.

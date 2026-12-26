@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         setContentView(web);
+        showSplash();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -41,6 +42,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { hideSplash(); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (!"__LOCAL__".equals(u.getHost())) return null;
@@ -96,9 +98,11 @@ public class MainActivity extends Activity {
                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
                 "android.permission.POST_NOTIFICATIONS", "android.permission.READ_MEDIA_IMAGES",
                 "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO",
-                Manifest.permission.READ_EXTERNAL_STORAGE, "android.permission.BLUETOOTH_CONNECT"})
+                Manifest.permission.READ_EXTERNAL_STORAGE, "android.permission.WRITE_EXTERNAL_STORAGE",
+                "android.permission.BLUETOOTH_CONNECT"})
             if (declared(p) && !has(p)) ask.add(p);
-        if (ask.isEmpty()) web.loadUrl(START);
+        allFiles();
+        if (ask.isEmpty()) start();
         else requestPermissions(ask.toArray(new String[0]), 4);
     }
 
@@ -113,7 +117,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        if (code == 4) web.loadUrl(START);
+        if (code == 4) start();
         if (code == 1 && webReq != null) grantWeb();
         if (code == 2 && geoCb != null) {
             geoCb.invoke(geoOrigin, has(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -127,6 +131,57 @@ public class MainActivity extends Activity {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCb = null;
         }
+    }
+
+    // Android 11 ke atas: akses semua file diaktifkan pengguna lewat layar Pengaturan
+    void allFiles() {
+        if (android.os.Build.VERSION.SDK_INT < 30 || !declared("android.permission.MANAGE_EXTERNAL_STORAGE")) return;
+        try {
+            if ((Boolean) android.os.Environment.class.getMethod("isExternalStorageManager").invoke(null)) return;
+            startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
+    }
+
+    android.widget.ImageView splash;
+    long shownAt;
+
+    // Foto pembuka layar penuh, hanya jika dipilih saat APK dibuat
+    void showSplash() {
+        try (java.io.InputStream in = getAssets().open("w2a_splash.jpg")) {
+            splash = new android.widget.ImageView(this);
+            splash.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+            splash.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            splash.setBackgroundColor(0xff000000);
+            splash.setClickable(true);
+            addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
+        } catch (IOException e) { splash = null; }
+    }
+
+    void start() {
+        shownAt = android.os.SystemClock.uptimeMillis();
+        web.loadUrl(START);
+        if (splash != null) splash.postDelayed(new Runnable() {
+            public void run() { fadeSplash(); }
+        }, 8000); // batas jika halaman lambat
+    }
+
+    // Splash tampil minimal 2 detik
+    void hideSplash() {
+        if (splash == null) return;
+        long wait = 2000 - (android.os.SystemClock.uptimeMillis() - shownAt);
+        splash.postDelayed(new Runnable() {
+            public void run() { fadeSplash(); }
+        }, Math.max(0, wait));
+    }
+
+    void fadeSplash() {
+        if (splash == null) return;
+        final android.view.View view = splash;
+        splash = null;
+        view.animate().alpha(0f).setDuration(350).withEndAction(new Runnable() {
+            public void run() { ((android.view.ViewGroup) view.getParent()).removeView(view); }
+        });
     }
 
     @Override public void onBackPressed() {
