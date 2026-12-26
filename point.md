@@ -391,3 +391,106 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: isi Jumlah dan Satuan, tekan "Atur waktu", Oke: sisa waktu diganti, dihitung dari sekarang. Bersebelahan dengan "Akhiri akses".
 - File: web2apk/admin.py
 - Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 68: Tombol Atur waktu dibuat sejajar (26 Des 2026)
+- Permintaan: Tambah, Kurangi, Atur waktu, dan Akhiri akses sejajar dengan jarak sama, sangat profesional.
+- Hasil: susunan 2x2, lebar dan tinggi sama, jarak 10px mendatar dan tegak.
+- File: web2apk/admin.py
+- Diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 69: ID pemilik otomatis jadi owner (26 Des 2026)
+- Permintaan: ID yang diisi di "ID Telegram pemilik" otomatis menjadi owner, sangat profesional.
+- Hasil: tampil paling atas di daftar pengguna dengan "Owner (permanen)", tidak bisa dihapus atau diatur waktunya.
+- Owner lama kembali ke status sebelumnya jika ada di daftar; jika tidak, aksesnya hilang.
+- File: web2apk/admin.py
+- Diuji di browser Chromium (bot tiruan). Belum: dicoba di HP.
+
+## Poin 70: Label cukup "Owner" (26 Des 2026)
+- Permintaan: hapus kata (permanen), cukup Owner, sangat profesional.
+- Hasil: label menjadi "Owner" di daftar, detail, dan pengaturan bot. Tulisan Owner tidak diulang jika owner tanpa nama.
+- File: web2apk/admin.py
+- Diuji di browser Chromium (bot tiruan). Belum: dicoba di HP.
+
+## Poin 71: Pesan bot menampilkan Owner (26 Des 2026)
+- Permintaan: jika menjadi owner, tampilkan Owner, sangat profesional.
+- Hasil: baris "Masa aktif: Permanen" di sambutan diganti "Status: Owner" khusus owner. Pengguna lain tetap "Masa aktif". Pesan ikut berubah saat owner diganti dari panel (bot sedang berjalan).
+- Pesan lama owner perlu /start sekali setelah pembaruan.
+- File: web2apk/telegram.py
+- Belum: dicoba dengan bot asli.
+
+## Poin 72: Owner tidak masuk daftar pengguna (26 Des 2026)
+- Permintaan: Owner jangan ditaruh di pengguna; ID di pengaturan otomatis jadi owner, sangat profesional.
+- Hasil: owner tidak tampil dan tidak dihitung di Beranda maupun Pengguna. Owner hanya terlihat di tab Info. Menambah ID owner sebagai pengguna ditolak. Menggantikan tampilan daftar di Poin 69.
+- File: web2apk/admin.py
+
+## Poin 73: Tampilan terminal berwarna (26 Des 2026)
+- Permintaan: jadi owner cukup memasukkan ID Telegram di pengaturan bot; teks sangat profesional, rapi, mewah, berwarna-warni.
+- Hasil: teks awal make tele dirapikan: judul, garis gradasi, baris Status, Owner, Panel, Tautan, Langkah. Owner sudah otomatis dari ID di pengaturan bot (Poin 69, 72).
+- File: web2apk/admin.py, web2apk/telegram.py
+- Belum: dicoba di Termux.
+
+## Poin 74: Tampilan mode web (26 Des 2026)
+- Permintaan: perbagus teks layar "Web2Apk aktif", sangat profesional.
+- Hasil: gaya sama dengan mode bot (judul, garis gradasi, Status, Alamat, Berhenti); kolom diratakan.
+- File: web2apk/server.py, web2apk/admin.py
+- Belum: dicoba di Termux.
+
+## Poin 75: Tampilan make update (26 Des 2026)
+- Permintaan: perbagus teks pembaruan; ada pembaruan di repo otomatis update, tidak ada tampil "tidak ada pembaruan".
+- Hasil: tampilan berwarna sama dengan mode lain, baris Status dan Versi. Hasil terlihat 3 detik sebelum layar dibersihkan. Cara kerja pembaruan tidak berubah.
+- File: update.sh, install.sh
+- Diuji dengan repo tiruan. Belum: dicoba di Termux.
+
+## Poin 76: Tampilan menu utama (26 Des 2026)
+- Permintaan: perbagus tampilan menu, sangat profesional.
+- Hasil: gaya sama dengan layar lain; tiap pilihan punya tanda, warna, dan keterangan perintah.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 77: Singkatan mk (26 Des 2026)
+- Permintaan: perintah make disingkat jadi mk.
+- Hasil: `mk` membuka menu utama, sama dengan `make`. Terpasang setelah `make` atau `make update` dijalankan sekali.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 78: Menu seperti di foto (26 Des 2026)
+- Permintaan: saat run mk atau make otomatis muncul menu seperti di foto.
+- Hasil: susunan ringkas seperti semula, warna emas pada judul dan garis. mk dan make menampilkan menu yang sama. Menggantikan susunan Poin 76.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 79: Menu berwarna-warni (26 Des 2026)
+- Permintaan: perbagus tampilan menu, sangat profesional dan berwarna-warni.
+- Hasil: susunan ringkas tetap; judul dan garis bergradasi, tiap baris punya tanda dan warna sendiri.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 80: Menu bingkai emas (26 Des 2026)
+- Permintaan: sangat profesional dan sangat mewah.
+- Hasil: menu dalam bingkai emas ganda, judul di tengah, pilihan berwarna. Lebar 38 kolom.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 81: Urutan perintah dan warna (26 Des 2026)
+- Permintaan: berwarna-warni; make web, make tele, make update ditaruh di depan mw, mt, mu.
+- Hasil: urutan perintah lengkap, singkatan, keterangan. Bingkai dan judul bergradasi.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 82: Susunan menu sesuai contoh (26 Des 2026)
+- Permintaan: "mw make web : buka di chrome", "mk make tele : buka di tele", "mu make update : perbarui".
+- Hasil: susunan singkatan, perintah, titik dua, keterangan. Tele tetap mt, karena mk sudah dipakai untuk menu (Poin 77); "mk" dianggap salah ketik.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 83: ID owner di Termux ikut berganti (26 Des 2026)
+- Permintaan: ID owner yang diganti di pengaturan bot otomatis berganti juga di Termux.
+- Hasil: setelah disimpan, layar Termux digambar ulang dengan ID baru dan baris Info "Owner diperbarui".
+- File: web2apk/admin.py, web2apk/telegram.py
+- Diuji di Linux (Telegram tiruan). Belum: dicoba di Termux.
+
+## Poin 84: Info hilang dalam 3 detik (26 Des 2026)
+- Permintaan: info "Owner diperbarui" otomatis hilang dalam 3 detik.
+- Hasil: layar digambar ulang tanpa baris Info setelah 3 detik.
+- File: web2apk/admin.py
+- Diuji di Linux. Belum: dicoba di Termux.
