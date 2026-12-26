@@ -41,6 +41,24 @@ def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
+def write_theme(res, bg):
+    """Latar jendela, bilah status, navigasi, dan splash sistem memakai warna yang sama."""
+    r, g, b = (int(bg[i:i + 2], 16) for i in (1, 3, 5))
+    light = "true" if 0.299 * r + 0.587 * g + 0.114 * b > 150 else "false"
+    for folder, sdk in (("values", 24), ("values-v27", 27), ("values-v31", 31)):
+        items = {"android:windowBackground": bg, "android:colorBackground": bg,
+                 "android:statusBarColor": bg, "android:navigationBarColor": bg,
+                 "android:windowLightStatusBar": light}
+        if sdk >= 27:
+            items["android:windowLightNavigationBar"] = light
+        if sdk >= 31:
+            items["android:windowSplashScreenBackground"] = bg
+        body = "".join(f'        <item name="{k}">{v}</item>\n' for k, v in items.items())
+        write(res / folder / "styles.xml",
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+              '    <style name="W2A" parent="@android:style/Theme.DeviceDefault.NoActionBar">\n'
+              f'{body}    </style>\n</resources>\n')
+
 def main():
     ap = argparse.ArgumentParser()
     src = ap.add_mutually_exclusive_group(required=True)
@@ -51,7 +69,10 @@ def main():
     ap.add_argument("--perm", default="", help=",".join(PERMS))
     ap.add_argument("--out", default="project")
     ap.add_argument("--orient", default="auto", choices=list(ORIENT))
+    ap.add_argument("--bg", default="#0b0e17", help="warna latar, samakan dengan splash (#RRGGBB)")
     a = ap.parse_args()
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", a.bg):
+        sys.exit("--bg harus #RRGGBB")
 
     if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", a.id):
         sys.exit("--id tidak valid, contoh: com.saya.app")
@@ -93,7 +114,7 @@ def main():
     write(main_dir / "AndroidManifest.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 {uses}{features}    <application android:label={quoteattr(label)}
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/W2A">
         <activity android:name=".MainActivity" android:exported="true"
             android:screenOrientation="{ORIENT[a.orient]}"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
@@ -105,7 +126,8 @@ def main():
     </application>
 </manifest>
 ''')
-    java = (JAVA.replace("__PKG__", a.id).replace("__LOCAL__", LOCAL)
+    write_theme(main_dir / "res", a.bg)
+    java = (JAVA.replace("__BG__", "0xff" + a.bg[1:]).replace("__PKG__", a.id).replace("__LOCAL__", LOCAL)
             .replace("__HOST__", json.dumps(host)).replace("__START__", json.dumps(start)))
     write(main_dir / "java" / a.id.replace(".", "/") / "MainActivity.java", java)
     write(out / "settings.gradle", '''pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }

@@ -809,9 +809,19 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - File: MainActivity.java, ui/app.js, ui/index.html
 - Belum: APK dibuat dan dicoba di HP.
 
-## Poin 134: Warna latar mengikuti splash screen (26 Des 2026)
-- Permintaan: (dari tangkapan layar layar pembuka "Obrolan", latar gelap) warna background disesuaikan dengan warna splash screen, sangat profesional.
-- Hasil: warna diambil otomatis saat APK dibuat: dari tepi foto/HTML splash, atau dari tepi gambar aplikasi jika tanpa splash. Dipakai untuk layar pembuka bawaan Android, latar splash HTML, dan layar saat website dimuat.
-- File: web2apk/ui/app.js, web2apk/server.py, web2apk/templates/MainActivity.java
-- Diuji: tes otomatis lulus; pengambilan warna diuji di browser.
+## Poin 134: Warna latar mengikuti splash screen (27 Des 2026)
+- Permintaan: warna background disesuaikan dengan warna splash screen, sangat profesional (screenshot: ikon Obrolan di latar gelap #181820).
+- Hasil: warna diambil otomatis dari tepi foto splash (HTML splash: theme-color atau background body; tanpa splash: warna ikon). Dipakai untuk layar pembuka Android, latar aplikasi, bilah status, dan bilah navigasi. Latar terang memakai ikon bilah gelap.
+- File: web2apk/generator.py, web2apk/server.py, web2apk/ui/app.js, web2apk/templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP. APK lama harus dibuat ulang.
+
+## Poin 135: Foto latar polos (27 Des 2026)
+- Permintaan: alternatif berupa foto polos untuk background, sangat profesional.
+- Hasil: latar-gelap.jpg (tepi #181820, sama dengan screenshot) dan latar-hijau.jpg (hijau tua #064E23), 1080 × 1920. Unggah salah satu sebagai splash di studio; warna bilah mengikuti tepinya.
+- Catatan: di Android 12 ke atas, layar pembuka sistem (ikon) tetap warna polos, foto tampil sesudahnya.
+- Belum: dicoba di HP.
+
+## Poin 136: Warna latar bebas (27 Des 2026)
+- Pertanyaan: apakah bisa pakai foto polos warna apa saja agar latar tidak hitam.
+- Jawaban: bisa. Foto polos 1080 × 1920 (JPG/PNG); warna layar pembuka, latar, dan bilah mengikuti tepi foto. Perlu versi zip terbaru dan APK dibuat ulang.
+- Belum: dicoba di HP.

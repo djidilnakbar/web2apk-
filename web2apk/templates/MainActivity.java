@@ -33,8 +33,8 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
+        web.setBackgroundColor(BG);
         setContentView(web);
-        web.setBackgroundColor(appColor()); // tanpa kedip putih sebelum website tampil
         showSplash();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
             s.setJavaScriptEnabled(true);
             s.setUseWideViewPort(true);
             s.setLoadWithOverviewMode(true); // halaman lebar 1080 dikecilkan pas ke layar
-            intro.setBackgroundColor(appColor());
+            intro.setBackgroundColor(BG);
             intro.setVerticalScrollBarEnabled(false);
             intro.setHorizontalScrollBarEnabled(false);
             intro.setWebViewClient(new WebViewClient() {
@@ -188,12 +188,6 @@ public class MainActivity extends Activity {
         addContentView(splash, new android.view.ViewGroup.LayoutParams(-1, -1));
     }
 
-    // Warna latar aplikasi, sama dengan splash screen
-    int appColor() {
-        int id = getResources().getIdentifier("w2a_bg", "color", getPackageName());
-        return id == 0 ? 0xff000000 : getResources().getColor(id);
-    }
-
     boolean exists(String name) {
         try (java.io.InputStream in = getAssets().open(name)) { return true; }
         catch (IOException e) { return false; }
@@ -213,7 +207,15 @@ public class MainActivity extends Activity {
                 | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            : 0);
+            : barFlags());
+    }
+
+    // Warna latar mengikuti splash; latar terang memakai ikon bilah yang gelap
+    static final int BG = __BG__;
+
+    int barFlags() {
+        boolean light = 0.299 * ((BG >> 16) & 255) + 0.587 * ((BG >> 8) & 255) + 0.114 * (BG & 255) > 150;
+        return light ? 0x2000 | 0x10 : 0; // LIGHT_STATUS_BAR | LIGHT_NAVIGATION_BAR
     }
 
     void start() {
@@ -281,7 +283,6 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         pageDone = true;
-        web.setBackgroundColor(0xffffffff); // halaman tanpa warna latar tetap terbaca
         if (counting && android.os.SystemClock.uptimeMillis() - splashStart >= SPLASH_MIN_MS - FADE_MS) fadeSplash();
         if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
     }

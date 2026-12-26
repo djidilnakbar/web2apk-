@@ -124,6 +124,9 @@ def build(q):
             if not (src / "index.html").is_file():
                 raise RuntimeError("Berkas index.html tidak ditemukan")
             args.append(f"--html={src}")
+        bg = q.get("bg") or ""
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", bg):
+            args.append("--bg=" + bg)
         run(sys.executable, Path(__file__).with_name("generator.py"), *args)
 
         main = proj / "app/src/main"
@@ -145,42 +148,29 @@ def build(q):
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.html").write_bytes(page)
         step(1)
-        res_zip = None
+        res = main / "res"
         if q.get("icon"):
-            res = t / "res"
             for folder, key, name in [("mipmap-xxxhdpi", "small", "ic_launcher.png"),
                                       ("drawable-xxxhdpi", "large", "ic_bg.png")]:
                 png = base64.b64decode(q["icon"][key])
                 if not png.startswith(b"\x89PNG"):
                     raise RuntimeError("Gambar aplikasi tidak valid")
-                (res / folder).mkdir(parents=True)
+                (res / folder).mkdir(parents=True, exist_ok=True)
                 (res / folder / name).write_bytes(png)
             (res / "mipmap-anydpi-v26").mkdir()
             (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(
                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
                 '<background android:drawable="@drawable/ic_bg"/>'
                 '<foreground android:drawable="@android:color/transparent"/></adaptive-icon>')
-            bg = q.get("bg") or ""
-            if re.fullmatch(r"#[0-9a-fA-F]{6}", bg):
-                # windowBackground berupa warna juga dipakai layar pembuka bawaan Android 12+
-                (res / "values").mkdir()
-                (res / "values/w2a.xml").write_text(
-                    f'<resources><color name="w2a_bg">{bg}</color>'
-                    '<style name="W2A" parent="@android:style/Theme.DeviceDefault.NoActionBar">'
-                    '<item name="android:windowBackground">@color/w2a_bg</item>'
-                    '</style></resources>', encoding="utf-8")
-                manifest.write_text(manifest.read_text(encoding="utf-8").replace(
-                    "@android:style/Theme.DeviceDefault.NoActionBar", "@style/W2A", 1), encoding="utf-8")
-            res_zip = t / "res.zip"
-            run("aapt2", "compile", "--dir", res, "-o", res_zip)
             manifest.write_text(manifest.read_text(encoding="utf-8").replace(
                 "<application ", '<application android:icon="@mipmap/ic_launcher" ', 1), encoding="utf-8")
+        res_zip = t / "res.zip"
+        run("aapt2", "compile", "--dir", res, "-o", res_zip)
         base = t / "base.apk"
         link = ["aapt2", "link", "-o", base, "-I", JAR, "--manifest", manifest,
                 "--min-sdk-version", "24", "--target-sdk-version", "34",
                 "--version-code", vcode, "--version-name", version]
-        if res_zip:
-            link.append(res_zip)
+        link.append(res_zip)
         run(*link)
         step(2)
         classes = t / "classes"
