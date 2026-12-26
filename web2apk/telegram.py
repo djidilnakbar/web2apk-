@@ -408,6 +408,18 @@ def resolves(host):
         return None
 
 
+def status(mark, text, color=111):
+    """Satu baris keterangan proses, seragam dengan layar bot."""
+    print(f"  {admin.paint(mark, color, True)} {text}", flush=True)
+
+
+def opening():
+    """Layar pembuka selama studio disiapkan."""
+    if sys.stdout.isatty():
+        print("\033[H\033[2J\033[3J", end="")
+    print(f"\n{admin.rule()}\n  {admin.paint('WEB2APK STUDIO', 220, True)}\n{admin.rule()}\n")
+
+
 def tunnel(port):
     """Buat alamat HTTPS publik: domain tetap jika diatur, selain itu alamat sementara."""
     fixed, token = CFG.get("PUBLIC_URL", "").rstrip("/"), CFG.get("TUNNEL_TOKEN", "")
@@ -434,6 +446,7 @@ def tunnel(port):
         raise RuntimeError("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
     # alamat baru dibagikan setelah benar-benar terdaftar (paling lama sekitar 1 menit)
     host = urllib.parse.urlsplit(found[0]).hostname
+    status("\u25c8", "[2/2] Memeriksa alamat")
     for _ in range(30):
         if resolves(host) is not False:
             break
@@ -468,17 +481,17 @@ def guard():
         misses = misses + 1 if state is False else 0
         if PROC.poll() is None and misses < 3:
             continue
-        print("  Alamat studio terputus, menyambungkan ulang...")
+        status("\u25b2", "Terputus, menyambungkan ulang", 215)
         PROC.terminate()
         try:
             PROC, LINK = tunnel(server.PORT)
         except RuntimeError as e:
-            print(" ", e)
+            status("\u25a0", str(e), 210)
             continue
         misses = 0
         with GREETING:
             refresh_buttons()
-        print("  Tersambung kembali.")
+        status("\u2713", "Studio tersambung kembali", 87)
 
 
 def menu(chat):
@@ -724,6 +737,9 @@ def main():
         ("127.0.0.1", int(CFG.get("PORT") or (8080 if CFG.get("TUNNEL_TOKEN") else 0))), Handler)
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    opening()
+    status("\u25c8", "[1/2] Menyambungkan studio")
+    print("        Mohon tunggu, 1-2 menit\n", flush=True)
     try:
         PROC, LINK = tunnel(server.PORT)
     except RuntimeError as e:

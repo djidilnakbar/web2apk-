@@ -706,3 +706,15 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Batas: studio tetap mati jika Termux/bot berhenti atau HP tanpa internet.
 - File: web2apk/telegram.py, telegram.env.example, README.md
 - Belum: dicoba di HP dengan bot asli.
+
+## Poin 119: Layar Termux kosong lama (26 Des 2026)
+- Masalah: layar hitam saat menunggu (dari tangkapan layar); penyebab belum pasti.
+- Hasil: ditambah keterangan proses saat menyambungkan dan memeriksa alamat.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.
+
+## Poin 120: Tampilan Termux saat bot dinyalakan (26 Des 2026)
+- Permintaan: tampilan sangat profesional dan rapi (diartikan: layar Termux pada Poin 119).
+- Hasil: layar pembuka bergaris warna berjudul WEB2APK STUDIO, langkah [1/2] dan [2/2], pesan sambung ulang seragam.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.
