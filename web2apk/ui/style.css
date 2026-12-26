@@ -140,6 +140,8 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline
 .inbox[data-s=bad],.inbox.invalid{border-color:#ff5d6c;box-shadow:0 0 0 3px #ff5d6c26}
 
 /* Notifikasi mengambang */
-#err,#msg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:428px;margin:0 auto;z-index:99;box-shadow:0 12px 32px #000a;padding:13px 16px;border-radius:14px;border:1px solid #5a2a33;background:#2a161b}
-#err{display:flex;justify-content:center}
-#msg{max-height:40vh;overflow:auto}#msg:empty{display:none}
+#err,#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out;border:1px solid #5a2a33;background:#2a161b;color:#ff9aa5}
+#err svg{width:14px;height:14px}
+#msg{color:#d8b56a}#msg.err{color:#ff9aa5;font:500 12px/1.35 system-ui,sans-serif;max-height:30vh;overflow:auto;border-radius:16px}
+#msg:empty{display:none}
+@keyframes toast{from{opacity:0;translate:0 -6px}}

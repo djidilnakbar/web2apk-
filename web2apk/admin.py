@@ -67,7 +67,9 @@ nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);backgroun
 .info span{color:var(--mute)}.info b{font-weight:600;text-align:right;word-break:break-all}
 input::placeholder{color:#666d82}
 [hidden]{display:none!important}
-.note{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:428px;margin:0 auto;z-index:99;box-shadow:0 12px 32px #000a}"""
+.note{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:99px;font:500 12px/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 6px 18px #0009;animation:toast .18s ease-out}
+.note svg{width:14px;height:14px}
+@keyframes toast{from{opacity:0;translate:0 -6px}}"""
 
 SCRIPT = """const t=document.querySelector('.note');if(t){setTimeout(()=>t.remove(),1000);
 const q=new URL(location.href);if(q.searchParams.has('ok')){q.searchParams.delete('ok');history.replaceState(null,'',q)}}

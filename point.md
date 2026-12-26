@@ -89,3 +89,12 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: berlaku di panel admin dan studio web (peringatan isian dan error pembuatan APK).
 - Catatan: pesan error yang panjang sulit terbaca dalam 1 detik.
 - File: web2apk/admin.py, web2apk/ui/app.js, web2apk/ui/style.css
+
+## Poin 14: Notifikasi diperkecil (26 Des 2026)
+- Permintaan: notifikasi sangat kecil, profesional, rapi.
+- Hasil: bentuk pil kecil di tengah atas, selebar teksnya, huruf 12px. Tetap hilang dalam 1 detik.
+
+## Poin 15: Error "Connection reset by peer" (26 Des 2026)
+- Penyebab: sambungan HP ke api.telegram.org diputus (jaringan atau VPN), kemungkinan besar bukan token.
+- Coba: kirim /start; ganti jaringan atau nyalakan/matikan VPN; CTRL + C lalu `make tele`.
+- Belum diputuskan: perbaiki teks "periksa token" dan coba ulang otomatis.
