@@ -567,3 +567,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: pilihan "Orientasi layar" di Identitas aplikasi (bawaan: Otomatis). Lanskap bisa berbalik kiri/kanan. Otomatis tetap berputar walau rotasi HP dikunci.
 - File: web2apk/generator.py, server.py, ui/index.html, app.js, style.css
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 97: Halaman Identitas dirapikan (26 Des 2026)
+- Permintaan: tampilan sangat rapi dan profesional.
+- Hasil: Gambar aplikasi dan Splash screen jadi dua kartu seragam berjarak; teks orientasi sejajar dengan isian lain.
+- File: web2apk/ui/style.css
+- Belum: dicoba di HP.

@@ -158,3 +158,14 @@ select option{background:#131723;color:#f1f2f7}
 .orient svg{width:24px;height:24px}
 .orient input:checked+span{border-color:var(--gold);color:var(--gold);background:#d8b56a14}
 .orient input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Identitas aplikasi: susunan rapi */
+.iconpick{margin:0 0 10px;padding:12px;background:#0b0e17;border:1px solid #242a3a;border-radius:14px}
+.iconpick:active,.iconpick:focus-within{border-color:var(--gold)}
+.iconpick .preview{width:56px;height:56px;border-radius:14px;flex:none}
+.iconpick .preview svg{width:24px;height:24px}.iconpick .preview img{object-fit:cover}
+.iconpick .tx{flex:1;min-width:0}.iconpick .tx b,.iconpick .tx small{display:block}
+.iconpick .tx b{font-size:14px}.iconpick .tx small{font-size:12px;line-height:1.45;color:var(--mute);margin-top:2px}
+#nosplash{margin:-2px 0 10px auto}
+.orient{margin:16px 0 0}.orient legend{padding:0;margin-bottom:8px}
+.orient span{padding:11px 4px;gap:5px}.orient svg{width:22px;height:22px}
