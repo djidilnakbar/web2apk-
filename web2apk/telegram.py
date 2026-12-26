@@ -409,19 +409,28 @@ def resolves(host):
         return None
 
 
-GRADIENT = (220, 215, 212, 141, 111, 87)  # emas, merah muda, ungu, biru
+GOLD = (136, 178, 179, 220, 222, 230, 222, 220, 179, 178)  # kilau emas
+STAGE = ["Menyambungkan studio"]
+STAGES = ("Menyambungkan studio", "Memeriksa alamat")
 
 
-def gradient(text):
-    """Warnai teks bergradasi, huruf demi huruf."""
-    last = max(len(text) - 1, 1)
-    return "".join(admin.paint(c, GRADIENT[i * (len(GRADIENT) - 1) // last], True) if c != " " else c
+def gradient(text, shift=0):
+    """Warnai teks dengan kilau emas, huruf demi huruf."""
+    return "".join(c if c == " " else admin.paint(c, GOLD[(i // 3 + shift) % len(GOLD)], True)
                    for i, c in enumerate(text))
 
 
-def status(mark, text, color=111):
+def status(mark, text, color=179):
     """Satu baris keterangan proses, seragam dengan layar bot."""
     print(f"  {admin.paint(mark, color, True)}  {admin.paint(text, color, True)}", flush=True)
+
+
+def boxed(rows):
+    """Bingkai emas selebar 32; setiap baris berupa (panjang teks, teks berwarna)."""
+    line, edge = "\u2500" * 32, admin.paint("\u2502", 178)
+    return [f"  {admin.paint(chr(0x256d) + line + chr(0x256e), 178)}",
+            *[f"  {edge}{text}{' ' * (32 - size)}{edge}" for size, text in rows],
+            f"  {admin.paint(chr(0x2570) + line + chr(0x256f), 178)}"]
 
 
 def opening():
@@ -430,36 +439,39 @@ def opening():
         print("\033[H\033[2J\033[3J", end="")
     line = "\u2550" * 32
     print(f"\n  {gradient(chr(0x2554) + line + chr(0x2557))}")
-    for text, color in (("W E B 2 A P K", 220), ("S T U D I O   P R E M I U M", 212)):
-        print(f"  {admin.paint(chr(0x2551), 220)}{admin.paint(text.center(32), color, True)}{admin.paint(chr(0x2551), 87)}")
+    for text, color in (("", 0), ("W E B 2 A P K", 220), ("\u2500\u2500  \u25c6  \u2500\u2500", 178),
+                        ("S T U D I O   P R E M I U M", 230), ("", 0)):
+        edge = admin.paint(chr(0x2551), 178)
+        print(f"  {edge}{admin.paint(text.center(32), color, True) if text else ' ' * 32}{edge}")
     print(f"  {gradient(chr(0x255a) + line + chr(0x255d))}\n")
 
 
-STAGE = [("Menyambungkan studio", "1/2")]
-
-
-def progress_lines(pos, seconds):
-    """Dua baris loading, sejajar dengan isi kotak tips (lebar 30)."""
-    title, step = STAGE[0]
-    bar = "".join(admin.paint("\u2501", GRADIENT[n % 6]) if pos - 6 < n <= pos
-                  else admin.paint("\u2501", 238) for n in range(21))
-    return (f"    {admin.paint(f'{title:<27}', 255, True)}{admin.paint(step, 220, True)}",
-            f"    {bar} {admin.paint(f'{seconds:>2} detik', 250)}")
-
-
 def tips():
-    """Kotak tips di bawah judul."""
-    line = "\u2500" * 32
-    print(f"  {admin.paint(chr(0x256d) + line + chr(0x256e), 141)}")
-    for text in ("Jangan tutup aplikasi Termux", "Gunakan internet yang stabil", "Estimasi waktu 1-2 menit"):
-        edge = admin.paint(chr(0x2502), 141)
-        print(f"  {edge} {admin.paint(chr(0x2713), 87, True)} {text:<29}{edge}")
-    print(f"  {admin.paint(chr(0x2570) + line + chr(0x256f), 141)}\n", flush=True)
+    """Kotak panduan di bawah judul."""
+    rows = [(len(t) + 4, f" {admin.paint(chr(0x25c6), 220)} {admin.paint(t, 252)} ")
+            for t in ("Jangan tutup aplikasi Termux", "Gunakan internet yang stabil", "Estimasi waktu 1-2 menit")]
+    print("\n".join(boxed(rows)), flush=True)
+
+
+def progress_lines(tick, seconds):
+    """Panel loading: daftar tahap, garis berkilau, dan waktu."""
+    now = STAGES.index(STAGE[0])
+    rows = []
+    for i, name in enumerate(STAGES):
+        mark, color = (("\u2713", 114) if i < now else
+                       (("\u25c6", "\u25c7")[tick // 4 % 2], 220) if i == now else ("\u25c7", 242))
+        rows.append((len(name) + 3, f" {admin.paint(mark, color, True)} "
+                     f"{admin.paint(name, 255 if i == now else 245, i == now)}"))
+    pos = tick % 30
+    bar = "".join(admin.paint("\u2501", (230, 222, 220, 179, 178, 136)[pos - n]) if 0 <= pos - n < 6
+                  else admin.paint("\u2501", 238) for n in range(21))
+    rows.append((31, f" {bar} {admin.paint(f'{seconds:>2} detik', 179)}"))
+    return boxed(rows)
 
 
 @contextmanager
 def loading():
-    """Bilah loading bergerak beserta waktu berjalan."""
+    """Panel loading yang digambar ulang di tempat yang sama."""
     if not sys.stdout.isatty():
         yield
         return
@@ -468,11 +480,11 @@ def loading():
     def spin():
         start, i = time.time(), 0
         while not done.wait(0.1):
-            first, second = progress_lines(i % 27, int(time.time() - start))
-            # dua baris digambar ulang di tempat yang sama
-            print(f"\r\033[K{first}\n\033[K{second}\033[1A\r", end="", flush=True)
+            lines = progress_lines(i, int(time.time() - start))
+            print("\r" + "\n".join(lines) + f"\033[{len(lines) - 1}A\r", end="", flush=True)
             i += 1
 
+    print("\033[?25l", end="")  # kursor disembunyikan
     worker = threading.Thread(target=spin, daemon=True)
     worker.start()
     try:
@@ -480,7 +492,7 @@ def loading():
     finally:
         done.set()
         worker.join()
-        print("\n\n", end="", flush=True)
+        print("\n" * 6 + "\033[?25h", end="", flush=True)
 
 
 def tunnel(port):
@@ -509,7 +521,7 @@ def tunnel(port):
         raise RuntimeError("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
     # alamat baru dibagikan setelah benar-benar terdaftar (paling lama sekitar 1 menit)
     host = urllib.parse.urlsplit(found[0]).hostname
-    STAGE[0] = ("Memeriksa alamat", "2/2")
+    STAGE[0] = STAGES[1]
     for _ in range(30):
         if resolves(host) is not False:
             break
@@ -800,6 +812,7 @@ def main():
         ("127.0.0.1", int(CFG.get("PORT") or (8080 if CFG.get("TUNNEL_TOKEN") else 0))), Handler)
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    STAGE[0] = STAGES[0]
     opening()
     tips()
     try:

@@ -747,3 +747,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: judul tahap di kiri, nomor tahap di kanan, garis loading tipis dan waktu dalam detik, sejajar dengan isi kotak tips.
 - File: web2apk/telegram.py
 - Belum: dicoba di HP.
+
+## Poin 126: Layar pembuka bertema emas (26 Des 2026)
+- Permintaan: lebih profesional dan sangat mewah.
+- Hasil: seluruh layar pembuka bertema emas; judul lebih lega; panduan dan loading dalam panel berbingkai; daftar tahap dengan centang; garis loading berkilau; kursor disembunyikan.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.
