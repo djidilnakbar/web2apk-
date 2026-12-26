@@ -506,3 +506,9 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: Simpan Perubahan di kiri, Batal Perubahan di kanan.
 - File: web2apk/admin.py
 - Diuji di Linux. Belum: dicoba di HP.
+
+## Poin 87: Teks halaman Info tidak terpotong (26 Des 2026)
+- Permintaan: teks sangat rapi, tidak terombak.
+- Hasil: berkas data ditampilkan singkat (~/web2apk/users.json), label tidak turun baris.
+- File: web2apk/admin.py
+- Diuji di Linux. Belum: dicoba di HP.

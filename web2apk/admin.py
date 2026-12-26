@@ -149,7 +149,7 @@ nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 
 nav a svg{width:22px;height:22px}nav a[aria-current]{color:var(--gold);background:#1a2031}
 .link{display:flex;align-items:center;justify-content:space-between;color:var(--gold);text-decoration:none;font-size:13px;font-weight:600;padding-top:14px;border-top:1px solid var(--line)}
 .info{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
-.info span{color:var(--mute)}.info b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;word-break:break-all}
+.info{align-items:center}.info span{color:var(--mute);white-space:nowrap}.info b{min-width:0;font-variant-numeric:tabular-nums;font-weight:600;text-align:right;overflow-wrap:anywhere}
 input::placeholder{color:#666d82}
 [hidden]{display:none!important}
 a.logo{text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -412,7 +412,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid=""):
                 + f'<button type="button" id="batal" class="danger" hidden>{icon("bad")}<span>Batal Perubahan</span></button></div></form>')
     else:
         info = [("Owner", boss or "Belum diatur"), ("Alamat panel", f"localhost:{PORT}"),
-                ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE))]
+                ("Jangkauan", "Hanya HP ini"), ("Berkas data", str(FILE).replace(str(Path.home()), "~", 1))]
         rows = "".join(f'<div class="info"><span>{k}</span><b>{html.escape(v)}</b></div>' for k, v in info)
         body = f'<section class="card"><h2>{icon("shield")}Informasi panel</h2>{rows}</section>'
     section = "users" if tab in ("add", "user") else tab  # menu bawah yang disorot
