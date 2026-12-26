@@ -440,3 +440,21 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: tampilan berwarna sama dengan mode lain, baris Status dan Versi. Hasil terlihat 3 detik sebelum layar dibersihkan. Cara kerja pembaruan tidak berubah.
 - File: update.sh, install.sh
 - Diuji dengan repo tiruan. Belum: dicoba di Termux.
+
+## Poin 76: Tampilan menu utama (26 Des 2026)
+- Permintaan: perbagus tampilan menu, sangat profesional.
+- Hasil: gaya sama dengan layar lain; tiap pilihan punya tanda, warna, dan keterangan perintah.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 77: Singkatan mk (26 Des 2026)
+- Permintaan: perintah make disingkat jadi mk.
+- Hasil: `mk` membuka menu utama, sama dengan `make`. Terpasang setelah `make` atau `make update` dijalankan sekali.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
+
+## Poin 78: Menu seperti di foto (26 Des 2026)
+- Permintaan: saat run mk atau make otomatis muncul menu seperti di foto.
+- Hasil: susunan ringkas seperti semula, warna emas pada judul dan garis. mk dan make menampilkan menu yang sama. Menggantikan susunan Poin 76.
+- File: menu.sh
+- Diuji di Linux. Belum: dicoba di Termux.
