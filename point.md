@@ -299,3 +299,10 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Posisi layar tetap setelah disimpan.
 - File: web2apk/admin.py
 - Sudah diuji di browser Chromium. Belum: dicoba di HP.
+
+## Poin 53: Riwayat APK dihapus (26 Des 2026)
+- Permintaan: hapus saja riwayat APK.
+- Hasil: halaman Riwayat APK, jumlah APK, unduh APK dari panel, dan pencatatannya dihapus. Beranda kini menampilkan "Pengguna aktif" dan "Waktu habis".
+- APK tetap terkirim ke chat pembuatnya. Berkas lama ~/web2apk/builds.json tidak dipakai lagi.
+- File: web2apk/admin.py, web2apk/telegram.py (menggantikan Poin 42-45)
+- Belum: dicoba di HP.
