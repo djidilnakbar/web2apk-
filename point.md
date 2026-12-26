@@ -718,3 +718,32 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: layar pembuka bergaris warna berjudul WEB2APK STUDIO, langkah [1/2] dan [2/2], pesan sambung ulang seragam.
 - File: web2apk/telegram.py
 - Belum: dicoba di HP.
+
+## Poin 121: Teks Termux mewah dan berwarna (26 Des 2026)
+- Permintaan: teks sangat rapi, mewah, berwarna-warni, profesional.
+- Hasil: judul dalam bingkai ganda bergradasi; langkah 1/2 dan 2/2 berwarna.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.
+
+## Poin 122: Loading dan kotak tips di Termux (26 Des 2026)
+- Permintaan: tambah teks, kotak, atau loading; sangat profesional dan rapi.
+- Hasil: kotak tips, bilah loading bergerak berwarna, penghitung detik, nama langkah berubah otomatis.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.
+
+## Poin 123: Splash screen 4 detik dan teks dirapikan (26 Des 2026)
+- Permintaan: splash wajib 4 detik; teks sangat rapi dan profesional.
+- Hasil: splash foto dan HTML 4 detik (termasuk memudar 0,3 detik); teks studio diperbarui; kalimat kotak tips Termux dirapikan.
+- Menggantikan durasi 3,7 detik di Poin 116. APK lama harus dibuat ulang.
+- File: MainActivity.java, app.js, index.html, telegram.py
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 124: Teks masih kurang profesional (26 Des 2026)
+- Masukan: teks dinilai masih kurang profesional.
+- Status: menunggu kepastian teks bagian mana. Belum ada perubahan kode.
+
+## Poin 125: Teks "Menyambungkan studio" dirapikan (26 Des 2026)
+- Permintaan: teks loading kurang rapi, buat profesional.
+- Hasil: judul tahap di kiri, nomor tahap di kanan, garis loading tipis dan waktu dalam detik, sejajar dengan isi kotak tips.
+- File: web2apk/telegram.py
+- Belum: dicoba di HP.

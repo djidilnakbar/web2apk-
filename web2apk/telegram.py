@@ -4,6 +4,7 @@ import urllib.error
 import urllib.parse, urllib.request
 from http.cookies import SimpleCookie
 from pathlib import Path
+from contextlib import contextmanager
 
 from . import admin, server
 
@@ -408,16 +409,78 @@ def resolves(host):
         return None
 
 
+GRADIENT = (220, 215, 212, 141, 111, 87)  # emas, merah muda, ungu, biru
+
+
+def gradient(text):
+    """Warnai teks bergradasi, huruf demi huruf."""
+    last = max(len(text) - 1, 1)
+    return "".join(admin.paint(c, GRADIENT[i * (len(GRADIENT) - 1) // last], True) if c != " " else c
+                   for i, c in enumerate(text))
+
+
 def status(mark, text, color=111):
     """Satu baris keterangan proses, seragam dengan layar bot."""
-    print(f"  {admin.paint(mark, color, True)} {text}", flush=True)
+    print(f"  {admin.paint(mark, color, True)}  {admin.paint(text, color, True)}", flush=True)
 
 
 def opening():
     """Layar pembuka selama studio disiapkan."""
     if sys.stdout.isatty():
         print("\033[H\033[2J\033[3J", end="")
-    print(f"\n{admin.rule()}\n  {admin.paint('WEB2APK STUDIO', 220, True)}\n{admin.rule()}\n")
+    line = "\u2550" * 32
+    print(f"\n  {gradient(chr(0x2554) + line + chr(0x2557))}")
+    for text, color in (("W E B 2 A P K", 220), ("S T U D I O   P R E M I U M", 212)):
+        print(f"  {admin.paint(chr(0x2551), 220)}{admin.paint(text.center(32), color, True)}{admin.paint(chr(0x2551), 87)}")
+    print(f"  {gradient(chr(0x255a) + line + chr(0x255d))}\n")
+
+
+STAGE = [("Menyambungkan studio", "1/2")]
+
+
+def progress_lines(pos, seconds):
+    """Dua baris loading, sejajar dengan isi kotak tips (lebar 30)."""
+    title, step = STAGE[0]
+    bar = "".join(admin.paint("\u2501", GRADIENT[n % 6]) if pos - 6 < n <= pos
+                  else admin.paint("\u2501", 238) for n in range(21))
+    return (f"    {admin.paint(f'{title:<27}', 255, True)}{admin.paint(step, 220, True)}",
+            f"    {bar} {admin.paint(f'{seconds:>2} detik', 250)}")
+
+
+def tips():
+    """Kotak tips di bawah judul."""
+    line = "\u2500" * 32
+    print(f"  {admin.paint(chr(0x256d) + line + chr(0x256e), 141)}")
+    for text in ("Jangan tutup aplikasi Termux", "Gunakan internet yang stabil", "Estimasi waktu 1-2 menit"):
+        edge = admin.paint(chr(0x2502), 141)
+        print(f"  {edge} {admin.paint(chr(0x2713), 87, True)} {text:<29}{edge}")
+    print(f"  {admin.paint(chr(0x2570) + line + chr(0x256f), 141)}\n", flush=True)
+
+
+@contextmanager
+def loading():
+    """Bilah loading bergerak beserta waktu berjalan."""
+    if not sys.stdout.isatty():
+        yield
+        return
+    done = threading.Event()
+
+    def spin():
+        start, i = time.time(), 0
+        while not done.wait(0.1):
+            first, second = progress_lines(i % 27, int(time.time() - start))
+            # dua baris digambar ulang di tempat yang sama
+            print(f"\r\033[K{first}\n\033[K{second}\033[1A\r", end="", flush=True)
+            i += 1
+
+    worker = threading.Thread(target=spin, daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        done.set()
+        worker.join()
+        print("\n\n", end="", flush=True)
 
 
 def tunnel(port):
@@ -446,7 +509,7 @@ def tunnel(port):
         raise RuntimeError("Terowongan gagal dibuat. Periksa internet lalu coba lagi.")
     # alamat baru dibagikan setelah benar-benar terdaftar (paling lama sekitar 1 menit)
     host = urllib.parse.urlsplit(found[0]).hostname
-    status("\u25c8", "[2/2] Memeriksa alamat")
+    STAGE[0] = ("Memeriksa alamat", "2/2")
     for _ in range(30):
         if resolves(host) is not False:
             break
@@ -738,10 +801,10 @@ def main():
     server.PORT = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     opening()
-    status("\u25c8", "[1/2] Menyambungkan studio")
-    print("        Mohon tunggu, 1-2 menit\n", flush=True)
+    tips()
     try:
-        PROC, LINK = tunnel(server.PORT)
+        with loading():
+            PROC, LINK = tunnel(server.PORT)
     except RuntimeError as e:
         sys.exit(str(e))
     admin.SETTINGS = Settings()
