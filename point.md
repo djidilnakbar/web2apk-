@@ -866,3 +866,18 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Batas: Android 12+ selalu punya layar pembuka sistem yang tidak bisa dimatikan; sebagian merek HP mungkin tetap menampilkan ikon.
 - File: web2apk/server.py, tests/test_web2apk.py
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 143: Gambar aplikasi ukuran bebas (27 Des 2026)
+- Permintaan: gambar aplikasi boleh ukuran berapa saja; sangat profesional.
+- Hasil: batas 512 × 512 dihapus. Gambar tidak persegi ditampilkan utuh di tengah (tidak dipotong), sisi kosong memakai warna sudut gambar; latar transparan jadi putih. Gambar tetap wajib diisi.
+- Catatan: gambar kecil (di bawah 432 piksel) bisa terlihat buram.
+- Menggantikan syarat ukuran di Poin 106.
+- File: web2apk/ui/app.js, index.html
+
+## Poin 144: Aplikasi tidak terbuka sebelum izin diberikan (27 Des 2026)
+- Permintaan: jika izin belum diizinkan, APK jangan langsung dibuka; sangat profesional.
+- Hasil: website baru dimuat setelah semua izin yang dipilih diberikan. Jika ditolak, tampil halaman "Izin diperlukan" (daftar izin, tombol Izinkan akses / Buka Pengaturan, Keluar). Kembali dari Pengaturan langsung masuk.
+- Berlaku untuk Kamera, Mikrofon, Lokasi (perkiraan cukup), Notifikasi (Android 13+), Foto dan media, Penyimpanan, Akses semua file, Bluetooth. Pengecualian hemat baterai tidak diwajibkan.
+- Catatan: Google Play umumnya tidak menyukai aplikasi yang memaksa izin.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.

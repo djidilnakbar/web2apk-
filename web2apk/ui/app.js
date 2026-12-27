@@ -209,14 +209,24 @@ function square(img,size,inner){
   if(inner){const o=(size-inner)/2;x.clearRect(o,o,inner,inner);x.drawImage(img,sx,sy,s,s,o,o,inner,inner)}
   return c.toDataURL("image/png");
 }
-const clearIcon=()=>{icon=null;$("icon").value="";$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display="";$("iconnote").textContent="PNG atau JPG\n512 × 512 piksel"};
+// Ukuran bebas: gambar ditaruh utuh di tengah bidang persegi, sisanya memakai warna sudut gambar
+function fit(img){
+  const size=Math.min(1024,Math.max(img.width,img.height)),k=size/Math.max(img.width,img.height);
+  const w=Math.round(img.width*k),h=Math.round(img.height*k),x=(size-w)>>1,y=(size-h)>>1;
+  const c=document.createElement("canvas");c.width=c.height=size;
+  const g=c.getContext("2d");g.drawImage(img,x,y,w,h);
+  const [r,gr,b,a]=g.getImageData(x+1,y+1,1,1).data;
+  g.globalCompositeOperation="destination-over";
+  g.fillStyle=a<250?"#fff":"rgb("+r+","+gr+","+b+")";g.fillRect(0,0,size,size);
+  return c;
+}
+const clearIcon=()=>{icon=null;$("icon").value="";$("iconimg").hidden=true;$("iconimg").removeAttribute("src");$("iconph").style.display="";$("iconnote").textContent="PNG atau JPG\nUkuran bebas"};
 $("icon").onchange=()=>{
   const f=$("icon").files[0];if(!f)return;
   const img=new Image();
   img.onload=()=>{
-    if(img.width!==512||img.height!==512){URL.revokeObjectURL(img.src);clearIcon();return say("Ukuran gambar harus 512 × 512 piksel",true)}
-    const small=square(img,192);icon={small:small.split(",")[1],large:square(img,432,288).split(",")[1]};
-    $("iconimg").src=small;$("iconimg").hidden=false;$("iconph").style.display="none";$("iconnote").textContent="Gambar siap digunakan\n512 × 512 piksel";URL.revokeObjectURL(img.src);
+    const art=fit(img),small=square(art,192);icon={small:small.split(",")[1],large:square(art,432,288).split(",")[1]};
+    $("iconimg").src=small;$("iconimg").hidden=false;$("iconph").style.display="none";$("iconnote").textContent="Gambar siap digunakan\n"+img.width+" × "+img.height+" piksel";URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say("Gunakan berkas JPG atau PNG",true);
   img.src=URL.createObjectURL(f);
