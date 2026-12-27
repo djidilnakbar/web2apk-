@@ -39,6 +39,16 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotEqual(self.generate("--url=https://example.com", "--id=salah")[0], 0)
 
 
+class LaunchIconTest(unittest.TestCase):
+    def test_hidden_for_custom_splash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            styles = Path(tmp) / "values-v31/styles.xml"
+            styles.parent.mkdir()
+            styles.write_text("<resources><style>\n    </style></resources>")
+            server.hide_launch_icon(Path(tmp))
+            self.assertIn("windowSplashScreenAnimatedIcon", styles.read_text())
+
+
 class PageTest(unittest.TestCase):
     def test_page_is_assembled(self):
         self.assertNotIn("/*STYLE*/", server.PAGE)

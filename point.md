@@ -852,3 +852,17 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - "Layar menyala" kini diatur terpisah, tidak ikut aktif karena izin latar belakang.
 - File: web2apk/generator.py, templates/MainActivity.java, ui/index.html, tests/test_web2apk.py
 - Sudah diuji: tes proyek (manifest). Belum: build APK dan dicoba di HP.
+
+## Poin 141: Layar ikon ditahan sampai aplikasi terbuka (27 Des 2026)
+- Permintaan: tanpa splash screen pilihan, layar ikon tampil terus sampai aplikasi terbuka, tanpa layar polos; sangat profesional (tangkapan layar aplikasi OjekKu).
+- Hasil: layar ikon ditahan sampai website selesai dimuat (+0,3 detik), paling lama 10 detik. Android 12+ memakai layar ikon sistem; Android 7-11 memakai ikon di tengah dengan warna latar yang sama.
+- Splash foto/HTML tidak diubah. APK lama harus dibuat ulang.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 142: Splash screen langsung tampil tanpa ikon (27 Des 2026)
+- Permintaan: jika memakai splash screen, langsung muncul splash tanpa ikon; sangat profesional.
+- Hasil: APK dengan splash foto/HTML memakai layar pembuka sistem tanpa ikon (hanya warna latar splash sekejap, lalu splash). Tanpa splash tetap seperti Poin 141.
+- Batas: Android 12+ selalu punya layar pembuka sistem yang tidak bisa dimatikan; sebagian merek HP mungkin tetap menampilkan ikon.
+- File: web2apk/server.py, tests/test_web2apk.py
+- Belum: APK dibuat dan dicoba di HP.

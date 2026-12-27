@@ -84,6 +84,15 @@ def jpeg_size(data):
     return None
 
 
+def hide_launch_icon(res):
+    """Android 12+: layar pembuka sistem dibuat tanpa ikon agar splash pilihan langsung tampil."""
+    styles = res / "values-v31/styles.xml"
+    styles.write_text(styles.read_text(encoding="utf-8").replace(
+        "    </style>",
+        '        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>\n'
+        "    </style>"), encoding="utf-8")
+
+
 def build(q):
     job = str(q.get("job", ""))[:40]
     step = lambda n: PROGRESS.__setitem__(job, n)
@@ -147,6 +156,8 @@ def build(q):
                 raise RuntimeError("Berkas HTML tidak valid (maksimal 2 MB)")
             (main / "assets").mkdir(exist_ok=True)
             (main / "assets/w2a_splash.html").write_bytes(page)
+        if q.get("splash") or q.get("splashHtml"):
+            hide_launch_icon(main / "res")
         step(1)
         res = main / "res"
         if q.get("icon"):

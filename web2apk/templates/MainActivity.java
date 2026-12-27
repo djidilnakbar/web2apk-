@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(BG);
         setContentView(web);
         showSplash();
+        if (splash == null) holdIcon(); // tanpa splash pilihan: layar ikon ditahan
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -233,6 +234,9 @@ public class MainActivity extends Activity {
         started = true;
         if (BACKGROUND) keepRunning();
         web.loadUrl(START); // website dimuat di belakang splash
+        if (holding) web.postDelayed(new Runnable() {
+            public void run() { releaseIcon(); }
+        }, HOLD_MAX_MS); // jaringan sangat lambat: jangan tertahan selamanya
         if (intro == null) { countSplash(); return; }
         intro.loadUrl("file:///android_asset/w2a_splash.html");
         intro.postDelayed(new Runnable() {
@@ -283,6 +287,45 @@ public class MainActivity extends Activity {
         }, FADE_MS);
     }
 
+    static final int HOLD_MAX_MS = 10000, PAINT_MS = 300;
+    boolean holding;
+    android.view.View iconCover; // pengganti layar ikon untuk Android 11 ke bawah
+
+    // Layar ikon tetap tampil sampai website siap, tanpa jeda layar polos
+    void holdIcon() {
+        holding = true;
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            // Android 12+: layar ikon bawaan sistem tidak dilepas selama belum ada gambar pertama
+            final android.view.View root = findViewById(android.R.id.content);
+            root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    if (holding) return false;
+                    root.getViewTreeObserver().removeOnPreDrawListener(this);
+                    return true;
+                }
+            });
+            return;
+        }
+        android.widget.FrameLayout cover = new android.widget.FrameLayout(this);
+        cover.setBackgroundColor(BG);
+        cover.setClickable(true);
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        int size = Math.round(160 * getResources().getDisplayMetrics().density);
+        cover.addView(icon, new android.widget.FrameLayout.LayoutParams(size, size, android.view.Gravity.CENTER));
+        addContentView(cover, new android.view.ViewGroup.LayoutParams(-1, -1));
+        iconCover = cover;
+    }
+
+    void releaseIcon() {
+        if (!holding) return;
+        holding = false;
+        if (iconCover != null) {
+            ((android.view.ViewGroup) iconCover.getParent()).removeView(iconCover);
+            iconCover = null;
+        } else findViewById(android.R.id.content).invalidate();
+    }
+
     void showLoading() {
         android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
                 android.R.attr.progressBarStyleHorizontal);
@@ -294,11 +337,15 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         pageDone = true;
+        if (holding) web.postDelayed(new Runnable() {
+            public void run() { releaseIcon(); }
+        }, PAINT_MS); // beri waktu halaman tergambar
         if (counting && android.os.SystemClock.uptimeMillis() - splashStart >= SPLASH_MIN_MS - FADE_MS) fadeSplash();
         if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
     }
 
     @Override public void onBackPressed() {
+        if (holding) { super.onBackPressed(); return; }
         if (splash != null) return; // tombol kembali diabaikan selama splash
         if (web.canGoBack()) web.goBack();
         else if (BACKGROUND) moveTaskToBack(true); // diperkecil, bukan ditutup
