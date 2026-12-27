@@ -895,3 +895,16 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Menggantikan bagian gambar tidak persegi di Poin 143.
 - File: web2apk/ui/app.js, index.html
 - Sudah diuji di Chromium. Belum: dicoba di HP.
+
+## Poin 147: Jawab izin dulu, baru masuk (27 Des 2026)
+- Permintaan: jika ada izin, jangan langsung masuk; tekan Izinkan/Tolak dulu; sangat profesional.
+- Hasil: saat dibuka, semua izin yang dipilih ditanyakan. Website baru dimuat setelah dijawab, apa pun jawabannya. Akses semua file dan hemat baterai ditanyakan sekali lewat layar masing-masing. Saat fitur dipakai, izin yang belum aktif ditanyakan lagi (Poin 145).
+- Catatan: setelah ditolak dua kali, Android tidak menampilkan dialog lagi.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 148: Dialog latar belakang cukup muncul 1x (27 Des 2026)
+- Permintaan: dialog "selalu berjalan di latar belakang" muncul satu kali saja; sangat profesional (tangkapan layar).
+- Hasil: sudah berlaku sejak Poin 147 (ditanyakan sekali per pemasangan, apa pun jawabannya). Kode tidak diubah.
+- Tangkapan layar menunjukkan dialog di atas halaman yang sudah terbuka, seperti perilaku versi sebelumnya; APK perlu dibuat ulang.
+- Belum: dicoba di HP.

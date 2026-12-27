@@ -46,7 +46,8 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(BG);
         setContentView(web);
         showSplash();
-        if (splash == null) holdIcon(); // tanpa splash pilihan: layar ikon ditahan
+        if (splash == null) holdIcon(!missing().isEmpty() || (needAllFiles() && unseen("all_files"))
+            || (needBattery() && unseen("battery"))); // tanpa splash pilihan: layar ikon ditahan
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -97,15 +98,6 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 chooser = fp.createIntent();
-                // Akses semua file: layar Pengaturan ditawarkan sekali saja, saat pertama memilih file
-                android.content.SharedPreferences seen = getPreferences(MODE_PRIVATE);
-                if (needAllFiles() && !seen.getBoolean("all_files", false)) {
-                    seen.edit().putBoolean("all_files", true).apply();
-                    fileCb.onReceiveValue(null);
-                    fileCb = null;
-                    openSettings("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION");
-                    return true;
-                }
                 ArrayList<String> need = new ArrayList<>();
                 for (String p : missing())
                     if (p.contains("READ_MEDIA") || p.endsWith("STORAGE")) need.add(p);
@@ -117,11 +109,35 @@ public class MainActivity extends Activity {
         if (AWAKE)
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        // Website baru dibuka setelah setiap pertanyaan izin dijawab (Izinkan atau Tolak)
+        ArrayList<String> ask = missing();
+        if (ask.isEmpty()) askSpecial();
+        else requestPermissions(ask.toArray(new String[0]), 4);
+    }
+
+    boolean unseen(String key) { return !getPreferences(MODE_PRIVATE).getBoolean(key, false); }
+
+    boolean needBattery() {
+        return BACKGROUND && !((android.os.PowerManager) getSystemService(POWER_SERVICE))
+            .isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    // Akses semua file dan hemat baterai memakai layar tersendiri, ditanyakan sekali
+    boolean askScreen(String key, String action, int code) {
+        if (!unseen(key)) return false;
+        getPreferences(MODE_PRIVATE).edit().putBoolean(key, true).apply();
+        try {
+            startActivityForResult(new Intent(action, Uri.parse("package:" + getPackageName())), code);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    void askSpecial() {
+        if (needAllFiles()
+                && askScreen("all_files", "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", 7)) return;
+        if (needBattery()
+                && askScreen("battery", "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", 6)) return;
         start();
-        // Notifikasi tidak bisa dipicu dari website, jadi ditanyakan saat dibuka (boleh ditolak)
-        if (android.os.Build.VERSION.SDK_INT >= 33 && declared("android.permission.POST_NOTIFICATIONS")
-                && !has("android.permission.POST_NOTIFICATIONS"))
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4);
     }
 
     // Izin terpilih yang belum diberikan, hanya yang memang ada di versi Android ini
@@ -189,8 +205,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        if (code == 4 && BACKGROUND && has("android.permission.POST_NOTIFICATIONS"))
-            startService(new Intent(this, KeepAlive.class)); // tampilkan notifikasinya
+        if (code == 4) askSpecial(); // diizinkan atau ditolak, lanjut
         if (code == 5) openChooser(); // diizinkan atau tidak, pemilih file tetap terbuka
         if (code == 1 && webReq != null) {
             boolean camera = false, mic = false;
@@ -211,6 +226,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == 6 || code == 7) askSpecial();
         if (code == 3 && fileCb != null) {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCb = null;
@@ -354,9 +370,9 @@ public class MainActivity extends Activity {
     android.view.View iconCover; // pengganti layar ikon untuk Android 11 ke bawah
 
     // Layar ikon tetap tampil sampai website siap, tanpa jeda layar polos
-    void holdIcon() {
+    void holdIcon(boolean useCover) {
         holding = true;
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
+        if (!useCover && android.os.Build.VERSION.SDK_INT >= 31) {
             // Android 12+: layar ikon bawaan sistem tidak dilepas selama belum ada gambar pertama
             final android.view.View root = findViewById(android.R.id.content);
             root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -414,17 +430,13 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    // Layanan latar depan + pengecualian hemat baterai
+    // Layanan latar depan
     void keepRunning() {
         Intent service = new Intent(this, KeepAlive.class);
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
             else startService(service);
-            android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (!power.isIgnoringBatteryOptimizations(getPackageName()))
-                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) { /* perangkat membatasi layanan atau layar pengaturan */ }
+        } catch (Exception e) { /* perangkat membatasi layanan */ }
     }
 
     @Override protected void onDestroy() {
