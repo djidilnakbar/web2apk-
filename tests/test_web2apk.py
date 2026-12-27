@@ -26,6 +26,14 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("android.permission.CAMERA", manifest)
 
+    def test_background_service(self):
+        base = ("--url=https://example.com", "--id=com.uji.app")
+        code, manifest = self.generate(*base, "--perm=background")
+        self.assertEqual(code, 0)
+        self.assertIn("MainActivity$KeepAlive", manifest)
+        self.assertIn("FOREGROUND_SERVICE_SPECIAL_USE", manifest)
+        self.assertNotIn("KeepAlive", self.generate(*base)[1])
+
     def test_rejects_http_and_bad_id(self):
         self.assertNotEqual(self.generate("--url=http://example.com", "--id=com.uji.app")[0], 0)
         self.assertNotEqual(self.generate("--url=https://example.com", "--id=salah")[0], 0)

@@ -15,7 +15,9 @@ PERMS = {"camera": ["CAMERA"], "mic": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"],
          "media": ["READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE:32"],
          "file": ["READ_EXTERNAL_STORAGE:32", "WRITE_EXTERNAL_STORAGE:29", "MANAGE_EXTERNAL_STORAGE"],
          "bluetooth": ["BLUETOOTH_CONNECT", "BLUETOOTH:30"],
-         "vibrate": ["VIBRATE"], "network": ["ACCESS_NETWORK_STATE"], "awake": ["WAKE_LOCK"]}
+         "vibrate": ["VIBRATE"], "network": ["ACCESS_NETWORK_STATE"], "awake": ["WAKE_LOCK"],
+         "background": ["FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "WAKE_LOCK",
+                        "POST_NOTIFICATIONS", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"]}
 LOCAL = "appassets.androidplatform.net"
 ORIENT = {"portrait": "portrait", "landscape": "sensorLandscape", "auto": "fullSensor"}
 
@@ -108,6 +110,14 @@ def main():
         limit = f' android:maxSdkVersion="{max_sdk}"' if max_sdk else ""
         uses += f'    <uses-permission android:name="android.permission.{n}"{limit}/>\n'
     features = '    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n' if "camera" in perms else ""
+    background = "background" in perms
+    single = ' android:launchMode="singleTask"' if background else ""
+    service = '''        <service android:name=".MainActivity$KeepAlive" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the web app running while it is in the background"/>
+        </service>
+''' if background else ""
     label = a.name.replace("\\", "\\\\")
     if label.startswith(("@", "?")):
         label = "\\" + label
@@ -115,7 +125,7 @@ def main():
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 {uses}{features}    <application android:label={quoteattr(label)}
         android:theme="@style/W2A">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:exported="true"{single}
             android:screenOrientation="{ORIENT[a.orient]}"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter>
@@ -123,11 +133,13 @@ def main():
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-    </application>
+{service}    </application>
 </manifest>
 ''')
     write_theme(main_dir / "res", a.bg)
     java = (JAVA.replace("__BG__", "0xff" + a.bg[1:]).replace("__PKG__", a.id).replace("__LOCAL__", LOCAL)
+            .replace("__BACKGROUND__", str(background).lower())
+            .replace("__AWAKE__", str("awake" in perms).lower())
             .replace("__HOST__", json.dumps(host)).replace("__START__", json.dumps(start)))
     write(main_dir / "java" / a.id.replace(".", "/") / "MainActivity.java", java)
     write(out / "settings.gradle", '''pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }

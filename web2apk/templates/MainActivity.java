@@ -13,6 +13,8 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     static final String START = __START__;
     static final String HOST = __HOST__;
+    static final boolean BACKGROUND = __BACKGROUND__, AWAKE = __AWAKE__;
+    static MainActivity current; // dipakai tombol "Hentikan" di notifikasi
     WebView web;
     PermissionRequest webReq;
     GeolocationPermissions.Callback geoCb;
@@ -32,7 +34,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        web = new WebView(this);
+        current = this;
+        // Jika izin latar belakang aktif, halaman tetap dianggap terlihat agar skripnya terus berjalan
+        web = new WebView(this) {
+            @Override protected void onWindowVisibilityChanged(int v) {
+                super.onWindowVisibilityChanged(BACKGROUND ? android.view.View.VISIBLE : v);
+            }
+        };
+        if (BACKGROUND && android.os.Build.VERSION.SDK_INT >= 26)
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.setBackgroundColor(BG);
         setContentView(web);
         showSplash();
@@ -90,7 +100,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (declared(Manifest.permission.WAKE_LOCK))
+        if (AWAKE)
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         // Minta semua izin yang dipilih saat pertama dibuka, lalu muat halaman
@@ -221,6 +231,7 @@ public class MainActivity extends Activity {
     void start() {
         if (started) return;
         started = true;
+        if (BACKGROUND) keepRunning();
         web.loadUrl(START); // website dimuat di belakang splash
         if (intro == null) { countSplash(); return; }
         intro.loadUrl("file:///android_asset/w2a_splash.html");
@@ -289,6 +300,78 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (splash != null) return; // tombol kembali diabaikan selama splash
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if (web.canGoBack()) web.goBack();
+        else if (BACKGROUND) moveTaskToBack(true); // diperkecil, bukan ditutup
+        else super.onBackPressed();
+    }
+
+    // Layanan latar depan + pengecualian hemat baterai
+    void keepRunning() {
+        Intent service = new Intent(this, KeepAlive.class);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+            else startService(service);
+            android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (!power.isIgnoringBatteryOptimizations(getPackageName()))
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) { /* perangkat membatasi layanan atau layar pengaturan */ }
+    }
+
+    @Override protected void onDestroy() {
+        if (current == this) {
+            current = null;
+            if (BACKGROUND) stopService(new Intent(this, KeepAlive.class));
+        }
+        super.onDestroy();
+    }
+
+    public static class KeepAlive extends android.app.Service {
+        static final String STOP = "w2a.STOP", CHANNEL = "w2a_background";
+        android.os.PowerManager.WakeLock lock;
+
+        @Override public android.os.IBinder onBind(Intent i) { return null; }
+
+        @Override public int onStartCommand(Intent i, int flags, int id) {
+            if (i != null && STOP.equals(i.getAction())) {
+                if (current != null) current.finishAndRemoveTask();
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            android.app.Notification.Builder n;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                getSystemService(android.app.NotificationManager.class).createNotificationChannel(
+                    new android.app.NotificationChannel(CHANNEL, "Berjalan di latar belakang",
+                        android.app.NotificationManager.IMPORTANCE_LOW));
+                n = new android.app.Notification.Builder(this, CHANNEL);
+            } else n = new android.app.Notification.Builder(this);
+            int immutable = android.app.PendingIntent.FLAG_IMMUTABLE;
+            n.setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+                .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
+                .setContentText("Aktif di latar belakang")
+                .setOngoing(true)
+                .setShowWhen(false)
+                .setContentIntent(android.app.PendingIntent.getActivity(this, 0,
+                    getPackageManager().getLaunchIntentForPackage(getPackageName()), immutable))
+                .addAction(new android.app.Notification.Action.Builder((android.graphics.drawable.Icon) null,
+                    "Hentikan", android.app.PendingIntent.getService(this, 1,
+                        new Intent(this, KeepAlive.class).setAction(STOP), immutable)).build());
+            if (android.os.Build.VERSION.SDK_INT >= 34)
+                startForeground(1, n.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            else startForeground(1, n.build());
+            if (lock == null) { // CPU tetap bekerja saat layar mati
+                lock = ((android.os.PowerManager) getSystemService(POWER_SERVICE))
+                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "w2a:background");
+                lock.acquire();
+            }
+            return START_NOT_STICKY;
+        }
+
+        @Override public void onTaskRemoved(Intent root) { stopSelf(); }
+
+        @Override public void onDestroy() {
+            if (lock != null && lock.isHeld()) lock.release();
+            super.onDestroy();
+        }
     }
 }

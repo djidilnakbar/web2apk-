@@ -844,3 +844,11 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: kartu mengambang di tengah dengan sudut membulat, bayangan, dan animasi muncul halus; berlaku juga untuk lembar HTML dan Kode. Keterangan Foto dipersingkat agar satu baris.
 - File: web2apk/ui/style.css, app.js
 - Sudah diuji di Chromium (lebar 360). Belum: dicoba di HP.
+
+## Poin 140: Izin berjalan di latar belakang (27 Des 2026)
+- Permintaan: tambahkan izin jalan di latar belakang, sangat profesional.
+- Hasil: pilihan "Latar belakang" di Izin aplikasi. APK tetap aktif saat diperkecil atau layar mati: notifikasi tetap dengan tombol "Hentikan", permintaan pengecualian hemat baterai, tombol kembali memperkecil aplikasi.
+- Batas: digeser dari daftar aplikasi terbaru = berhenti. Sebagian merek HP (Xiaomi, Oppo, Vivo, dll.) perlu izin tambahan manual (mulai otomatis / baterai tanpa batasan). Baterai lebih boros. Google Play membatasi izin ini.
+- "Layar menyala" kini diatur terpisah, tidak ikut aktif karena izin latar belakang.
+- File: web2apk/generator.py, templates/MainActivity.java, ui/index.html, tests/test_web2apk.py
+- Sudah diuji: tes proyek (manifest). Belum: build APK dan dicoba di HP.
