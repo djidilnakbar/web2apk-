@@ -881,3 +881,17 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Catatan: Google Play umumnya tidak menyukai aplikasi yang memaksa izin.
 - File: web2apk/templates/MainActivity.java
 - Belum: APK dibuat dan dicoba di HP.
+
+## Poin 145: Masuk tanpa izin, izin diminta saat dipakai (27 Des 2026)
+- Permintaan: tanpa izin tetap bisa masuk; izin baru muncul saat fiturnya dipakai (misalnya kirim foto); sangat profesional.
+- Hasil: halaman "Izin diperlukan" (Poin 144) dihapus. Kamera, Mikrofon, Lokasi, Foto/File diminta saat dipakai. Pemilih file tetap terbuka walau ditolak. Ditolak permanen = dialog "Buka Pengaturan" (Kamera, Mikrofon, Lokasi).
+- Pengecualian: Notifikasi ditanyakan saat dibuka karena tidak bisa dipicu dari website; boleh ditolak. Bluetooth tidak ditanyakan.
+- File: web2apk/templates/MainActivity.java
+- Belum: APK dibuat dan dicoba di HP.
+
+## Poin 146: Gambar aplikasi wajib 1:1 (27 Des 2026)
+- Permintaan: gambar aplikasi wajib rasio 1:1; sangat profesional.
+- Hasil: hanya gambar persegi yang diterima, ukuran bebas. Gambar lain ditolak dengan notifikasi "Gambar harus berasio 1:1 (persegi)".
+- Menggantikan bagian gambar tidak persegi di Poin 143.
+- File: web2apk/ui/app.js, index.html
+- Sudah diuji di Chromium. Belum: dicoba di HP.

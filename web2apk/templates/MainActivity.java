@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(BG);
         setContentView(web);
         showSplash();
-        if (splash == null) holdIcon(false); // tanpa splash pilihan: layar ikon ditahan
+        if (splash == null) holdIcon(); // tanpa splash pilihan: layar ikon ditahan
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -96,19 +96,32 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams fp) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                try { startActivityForResult(fp.createIntent(), 3); }
-                catch (Exception e) { fileCb = null; return false; }
+                chooser = fp.createIntent();
+                // Akses semua file: layar Pengaturan ditawarkan sekali saja, saat pertama memilih file
+                android.content.SharedPreferences seen = getPreferences(MODE_PRIVATE);
+                if (needAllFiles() && !seen.getBoolean("all_files", false)) {
+                    seen.edit().putBoolean("all_files", true).apply();
+                    fileCb.onReceiveValue(null);
+                    fileCb = null;
+                    openSettings("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION");
+                    return true;
+                }
+                ArrayList<String> need = new ArrayList<>();
+                for (String p : missing())
+                    if (p.contains("READ_MEDIA") || p.endsWith("STORAGE")) need.add(p);
+                if (need.isEmpty()) openChooser();
+                else requestPermissions(need.toArray(new String[0]), 5);
                 return true;
             }
         });
         if (AWAKE)
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        // Halaman baru dimuat setelah semua izin yang dipilih diberikan
-        ArrayList<String> ask = missing();
-        if (ask.isEmpty() && !needAllFiles()) start();
-        else if (ask.isEmpty()) showGate(false);
-        else requestPermissions(ask.toArray(new String[0]), 4);
+        start();
+        // Notifikasi tidak bisa dipicu dari website, jadi ditanyakan saat dibuka (boleh ditolak)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && declared("android.permission.POST_NOTIFICATIONS")
+                && !has("android.permission.POST_NOTIFICATIONS"))
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4);
     }
 
     // Izin terpilih yang belum diberikan, hanya yang memang ada di versi Android ini
@@ -137,107 +150,32 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    String label(String p) {
-        if (p.endsWith("CAMERA")) return "Kamera";
-        if (p.endsWith("RECORD_AUDIO")) return "Mikrofon";
-        if (p.endsWith("LOCATION")) return "Lokasi";
-        if (p.endsWith("NOTIFICATIONS")) return "Notifikasi";
-        if (p.contains("READ_MEDIA")) return "Foto dan media";
-        if (p.endsWith("STORAGE")) return "Penyimpanan";
-        return "Perangkat sekitar";
-    }
-
-    android.view.View gate;
-
-    int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
-
-    android.widget.TextView text(String value, int sp, int color) {
-        android.widget.TextView t = new android.widget.TextView(this);
-        t.setText(value);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setGravity(android.view.Gravity.CENTER);
-        t.setPadding(0, dp(8), 0, dp(8));
-        return t;
-    }
-
-    android.widget.TextView button(String value, int color, int fill, android.view.View.OnClickListener click) {
-        android.widget.TextView t = text(value, 16, color);
-        t.setPadding(dp(16), dp(14), dp(16), dp(14));
-        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(dp(14));
-        t.setBackground(shape);
-        t.setClickable(true);
-        t.setFocusable(true);
-        t.setOnClickListener(click);
-        return t;
-    }
-
-    void showGate(final boolean toSettings) {
-        releaseIcon();
-        hideGate();
-        int ink = barFlags() != 0 ? 0xff161616 : 0xffffffff;
-        final boolean files = missing().isEmpty();
-        java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
-        for (String p : missing()) names.add(label(p));
-        if (needAllFiles()) names.add("Akses semua file");
-
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setGravity(android.view.Gravity.CENTER);
-        box.setPadding(dp(32), dp(32), dp(32), dp(32));
-        box.setBackgroundColor(BG);
-        box.setClickable(true);
-        android.widget.ImageView icon = new android.widget.ImageView(this);
-        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
-        box.addView(icon, dp(88), dp(88));
-        box.addView(text("Izin diperlukan", 22, ink));
-        box.addView(text("Izinkan akses berikut untuk melanjutkan.", 14, ink));
-        box.addView(text(android.text.TextUtils.join("\n", names), 16, ink));
-        android.widget.LinearLayout.LayoutParams wide = new android.widget.LinearLayout.LayoutParams(-1, -2);
-        wide.topMargin = dp(20);
-        final boolean settings = toSettings || files;
-        box.addView(button(settings ? "Buka Pengaturan" : "Izinkan akses", 0xff17130a, 0xffd8b56a,
-            new android.view.View.OnClickListener() {
-                public void onClick(android.view.View view) {
-                    if (files) openSettings("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION");
-                    else if (toSettings) openSettings("android.settings.APPLICATION_DETAILS_SETTINGS");
-                    else requestPermissions(missing().toArray(new String[0]), 4);
+    // Izin ditolak permanen: tawarkan Pengaturan, aplikasi tetap bisa dipakai
+    void explain(String feature) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Izin " + feature + " belum aktif")
+            .setMessage("Aktifkan izin " + feature + " di Pengaturan untuk memakai fitur ini.")
+            .setNegativeButton("Nanti", null)
+            .setPositiveButton("Buka Pengaturan", new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int which) {
+                    openSettings("android.settings.APPLICATION_DETAILS_SETTINGS");
                 }
-            }), wide);
-        box.addView(button("Keluar", ink, 0x00000000, new android.view.View.OnClickListener() {
-            public void onClick(android.view.View view) { finish(); }
-        }), new android.widget.LinearLayout.LayoutParams(-1, -2));
+            }).show();
+    }
 
-        android.widget.ScrollView page = new android.widget.ScrollView(this);
-        page.setFillViewport(true);
-        page.setBackgroundColor(BG);
-        page.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        addContentView(page, new android.view.ViewGroup.LayoutParams(-1, -1));
-        gate = page;
+    boolean blocked(String p) { return declared(p) && !has(p) && !shouldShowRequestPermissionRationale(p); }
+
+    android.content.Intent chooser;
+
+    void openChooser() {
+        if (fileCb == null || chooser == null) return;
+        try { startActivityForResult(chooser, 3); }
+        catch (Exception e) { fileCb.onReceiveValue(null); fileCb = null; }
     }
 
     void openSettings(String action) {
         try { startActivity(new Intent(action, Uri.parse("package:" + getPackageName()))); }
         catch (Exception e) { /* perangkat tidak menyediakan layar ini */ }
-    }
-
-    void hideGate() {
-        if (gate == null) return;
-        ((android.view.ViewGroup) gate.getParent()).removeView(gate);
-        gate = null;
-    }
-
-    void openApp() {
-        hideGate();
-        if (splash == null) holdIcon(true); // tanpa layar polos selagi website dimuat
-        start();
-    }
-
-    @Override protected void onResume() {
-        super.onResume();
-        if (gate != null && missing().isEmpty() && !needAllFiles()) openApp(); // kembali dari Pengaturan
     }
 
     void grantWeb() {
@@ -251,18 +189,24 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        if (code == 4) {
-            boolean blocked = false; // ditolak permanen: hanya bisa diaktifkan lewat Pengaturan
-            for (String name : missing()) if (!shouldShowRequestPermissionRationale(name)) blocked = true;
-            if (!missing().isEmpty() || needAllFiles()) showGate(blocked);
-            else if (gate != null) openApp();
-            else start();
+        if (code == 4 && BACKGROUND && has("android.permission.POST_NOTIFICATIONS"))
+            startService(new Intent(this, KeepAlive.class)); // tampilkan notifikasinya
+        if (code == 5) openChooser(); // diizinkan atau tidak, pemilih file tetap terbuka
+        if (code == 1 && webReq != null) {
+            boolean camera = false, mic = false;
+            for (String res : webReq.getResources()) {
+                if (res.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) camera = blocked(Manifest.permission.CAMERA);
+                if (res.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) mic = blocked(Manifest.permission.RECORD_AUDIO);
+            }
+            grantWeb();
+            if (camera) explain("Kamera"); else if (mic) explain("Mikrofon");
         }
-        if (code == 1 && webReq != null) grantWeb();
         if (code == 2 && geoCb != null) {
             geoCb.invoke(geoOrigin, has(Manifest.permission.ACCESS_FINE_LOCATION)
                 || has(Manifest.permission.ACCESS_COARSE_LOCATION), false);
             geoCb = null;
+            if (!has(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    && blocked(Manifest.permission.ACCESS_FINE_LOCATION)) explain("Lokasi");
         }
     }
 
@@ -410,9 +354,9 @@ public class MainActivity extends Activity {
     android.view.View iconCover; // pengganti layar ikon untuk Android 11 ke bawah
 
     // Layar ikon tetap tampil sampai website siap, tanpa jeda layar polos
-    void holdIcon(boolean useCover) {
+    void holdIcon() {
         holding = true;
-        if (!useCover && android.os.Build.VERSION.SDK_INT >= 31) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
             // Android 12+: layar ikon bawaan sistem tidak dilepas selama belum ada gambar pertama
             final android.view.View root = findViewById(android.R.id.content);
             root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -463,7 +407,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (holding || gate != null) { super.onBackPressed(); return; }
+        if (holding) { super.onBackPressed(); return; }
         if (splash != null) return; // tombol kembali diabaikan selama splash
         if (web.canGoBack()) web.goBack();
         else if (BACKGROUND) moveTaskToBack(true); // diperkecil, bukan ditutup
