@@ -1494,3 +1494,7 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Tutup: tombol Batal, ketuk area gelap, atau Escape.
 - File: web2apk/admin.py
 - Uji: 23 tes lulus dan uji di Chromium (lebar 360). Belum: dicoba di HP dengan keyboard terbuka.
+
+## Poin 228: telegram.env disertakan dalam zip (30 Des 2026)
+- Permintaan: telegram.env dimasukkan ke zip.
+- Hasil: zip berisi telegram.env asli (tidak diubah). Zip memuat rahasia bot, jangan dibagikan atau diunggah ke tempat publik.
