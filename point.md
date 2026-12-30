@@ -1486,3 +1486,11 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Hasil: muncul dialog "Mau ganti nama?". Ya membuka isian, Batal tidak mengubah apa pun. Konfirmasi sebelum simpan tetap ada.
 - File: web2apk/admin.py
 - Uji: 23 tes lulus dan uji di Chromium. Belum: dicoba di HP.
+
+## Poin 227: Ganti nama jadi jendela di tengah layar (30 Des 2026)
+- Permintaan: isian ganti nama mengambang di tengah layar seperti dialog konfirmasi; sangat profesional dan rapi.
+- Hasil: ketuk nama > "Mau ganti nama?" > Ya > jendela "Ganti nama" di tengah layar (isian, Batal, Simpan). Menggantikan isian di dalam kartu (Poin 225).
+- Simpan mati sampai nama berubah; konfirmasi "Simpan nama baru?" tampil sendiri (jendela isian disembunyikan sementara).
+- Tutup: tombol Batal, ketuk area gelap, atau Escape.
+- File: web2apk/admin.py
+- Uji: 23 tes lulus dan uji di Chromium (lebar 360). Belum: dicoba di HP dengan keyboard terbuka.

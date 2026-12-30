@@ -193,9 +193,14 @@ h1{font-size:21px;line-height:1.25}header p{font-size:13px;color:var(--mute)}
 .svc[open] summary i{rotate:225deg}.svc form{margin-top:16px}
 body .namebtn{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto;max-width:100%;min-height:36px;padding:0;background:none;border:0;box-shadow:none;border-radius:4px;color:var(--text);font:inherit;text-align:left}
 .namebtn b{min-width:0}.namebtn svg{flex:none;width:17px;height:17px;color:#c4121a}
-.rename{margin:4px 0 18px}
-body .rename .pair .save{background:var(--red);color:#fff}
-.rename .save:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.modal{position:fixed;inset:0;z-index:90;display:flex;overflow-y:auto;padding:24px;background:#000a;animation:fade .18s ease-out}
+.modal .box{margin:auto}
+.modal label{text-align:left;margin-bottom:20px}
+body .modal .two button{min-width:0;height:52px;padding:0 6px}
+body .modal .two .save{background:#0f6b35;color:#fff}
+body .modal .two .save:disabled{opacity:.4;cursor:not-allowed;translate:none}
+html:has(.modal:not([hidden]),.ask){overflow:hidden}
+body:has(>.ask) .modal{visibility:hidden}
 .svc summary:focus-visible{outline:2px solid #c4121a;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){.svc summary i{transition:none}}
 .opts{border:0;margin-bottom:12px;min-width:0}
@@ -337,18 +342,20 @@ if(left<=0){el.dataset.done=1;el.textContent='Waktu habis';el.classList.remove('
 if(el.tagName!=='SMALL')due=true;return}
 const d=Math.floor(left/86400);el.textContent='Sisa '+(d?d+' hari ':'')+two(Math.floor(left%86400/3600))+':'+two(Math.floor(left%3600/60))+':'+two(left%60);
 el.classList.toggle('warn',left<86400);el.classList.toggle('ok',left>=86400)});
-if(due&&!document.querySelector('.ask')&&!document.activeElement.matches('input,select')){due=false;keep();location.reload()}}
+if(due&&!document.querySelector('.ask,.modal:not([hidden])')&&!document.activeElement.matches('input,select')){due=false;keep();location.reload()}}
 tick();setInterval(tick,250);document.addEventListener('visibilitychange',tick);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const clean=v=>v.trim().replace(/\\s+/g,' ');
 document.querySelectorAll('.namebtn').forEach(open=>{
-const f=document.getElementById('nama'),i=f.elements.namedItem('name'),save=f.querySelector('.save');
+const m=document.getElementById('ganti'),f=document.getElementById('nama'),i=f.elements.namedItem('name'),save=f.querySelector('.save');
 const sync=()=>{const v=clean(i.value);save.disabled=!v||v===clean(i.defaultValue)};
-const show=v=>{f.reset();sync();f.hidden=!v;open.setAttribute('aria-expanded',v);
+const show=v=>{f.reset();sync();m.hidden=!v;open.setAttribute('aria-expanded',v);
 if(v){i.focus();i.select()}else open.focus({preventScroll:true})};
-open.addEventListener('click',()=>{if(!f.hidden)return show(false);
+open.addEventListener('click',()=>{
 ask('Mau ganti nama?','Nama saat ini: "'+open.textContent.trim()+'".',false,()=>show(true),true,'Ya')});
 f.querySelector('.cancel').addEventListener('click',()=>show(false));
+m.addEventListener('click',e=>{if(e.target===m)show(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden&&!document.querySelector('.ask'))show(false)});
 i.addEventListener('input',sync);addEventListener('pageshow',sync);sync()});
 const SIZE={detik:1,menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
@@ -405,7 +412,7 @@ const fresh=hit&&Date.now()-hit.at<30000;
 if(fresh){paint(hit.html);scrollTo(0,0)}
 try{const p=await get(u);cache.set(u,p);if(n!==turn)return;
 const typing=document.activeElement&&document.activeElement.matches('input,select');
-if(!fresh){paint(p.html);scrollTo(0,0)}else if(p.html!==hit.html&&!typing&&!document.querySelector('main details[open],main .rename:not([hidden]),.ask'))paint(p.html)}
+if(!fresh){paint(p.html);scrollTo(0,0)}else if(p.html!==hit.html&&!typing&&!document.querySelector('main details[open],main .modal:not([hidden]),.ask'))paint(p.html)}
 catch(e){if(e!==0)location.href=u}}
 function warm(){['./?tab=home','./?tab=users','./?tab=add','./?tab=account'].forEach(h=>get(url(h)).then(p=>cache.set(url(h),p)).catch(()=>{}))}
 window.addEventListener('click',e=>{const a=e.target.closest('a[href^="./"]');
@@ -465,7 +472,7 @@ CSS_VER = hashlib.sha1(STYLE.encode()).hexdigest()[:8]  # berubah jika gaya beru
 
 def page(body):
     return ('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">'
             '<meta name="theme-color" content="#111111"><title>Admin Web2Apk</title>'
             f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"><link rel="stylesheet" href="panel.css?v={CSS_VER}"></head><body><main>{body}</main><script>function page(){{\n{SCRIPT}\n}}\n{NAV}</script></body></html>').encode()
 
@@ -496,12 +503,14 @@ def service_card():
 
 
 def name_form(uid, name):
-    """Isian ganti nama, tersembunyi sampai nama diketuk. Simpan aktif hanya jika nama berubah."""
-    return ('<form id="nama" class="rename" method="post" action="rename" hidden>'
+    """Jendela ganti nama di tengah layar. Simpan aktif hanya jika nama berubah."""
+    return ('<div id="ganti" class="modal" role="dialog" aria-modal="true" aria-labelledby="judul-ganti" hidden>'
+            '<form id="nama" class="box" method="post" action="rename">'
+            '<h3 id="judul-ganti">Ganti nama</h3><p>Maksimal 40 karakter.</p>'
             f'<input type="hidden" name="id" value="{html.escape(uid)}">'
-            + field("Nama pengguna", "user", f'name="name" maxlength="40" required placeholder="Ketik nama pengguna" value="{html.escape(name)}"')
-            + f'<div class="pair"><button class="save" disabled>{icon("ok")}Simpan nama</button>'
-            f'<button type="button" class="ghost cancel">{icon("bad")}Batal</button></div></form>')
+            + field("Nama pengguna", "user", f'name="name" maxlength="40" required autocomplete="off" enterkeyhint="done" placeholder="Ketik nama baru" value="{html.escape(name)}"')
+            + '<div class="two"><button type="button" class="no cancel">Batal</button>'
+            '<button class="save" disabled>Simpan</button></div></form></div>')
 
 
 def time_card(uid):
@@ -583,7 +592,7 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid="", public=False
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
-                '<div class="who"><button type="button" class="namebtn" aria-controls="nama" aria-expanded="false" '
+                '<div class="who"><button type="button" class="namebtn" aria-controls="ganti" aria-expanded="false" '
                 f'title="Ganti nama"><b>{html.escape(name)}</b>{icon("edit")}</button><small>ID {uid}</small></div>'
                 f'{unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])}</div>{name_form(uid, data[uid])}'
                 '<a class="link" href="./?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + (time_card(uid) if uid in members else "")
