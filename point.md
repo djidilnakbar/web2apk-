@@ -1473,3 +1473,16 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 - Kartu yang sedang terbuka tidak lagi tertutup sendiri saat halaman diperbarui di latar.
 - File: web2apk/admin.py
 - Uji: 23 tes lulus dan uji di Chromium. Belum: dicoba di HP.
+
+## Poin 225: Ketuk nama untuk ganti nama (30 Des 2026)
+- Permintaan: saat nama ditekan, isian ganti nama otomatis muncul; sangat profesional.
+- Hasil: nama di kartu pengguna bisa diketuk (ada ikon pensil). Isian muncul di kartu yang sama dan langsung aktif. Kartu "Ubah nama" terpisah dihapus (mengganti Poin 224).
+- Pengaman tetap: Simpan mati sampai nama berubah, tombol Batal, konfirmasi sebelum disimpan.
+- File: web2apk/admin.py
+- Uji: 23 tes lulus dan uji di Chromium. Belum: dicoba di HP.
+
+## Poin 226: Konfirmasi saat nama diketuk (30 Des 2026)
+- Permintaan: saat nama diketuk tanya dulu "mau ganti nama", pilihan Ya / Batal; sangat profesional.
+- Hasil: muncul dialog "Mau ganti nama?". Ya membuka isian, Batal tidak mengubah apa pun. Konfirmasi sebelum simpan tetap ada.
+- File: web2apk/admin.py
+- Uji: 23 tes lulus dan uji di Chromium. Belum: dicoba di HP.

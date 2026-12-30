@@ -191,7 +191,9 @@ h1{font-size:21px;line-height:1.25}header p{font-size:13px;color:var(--mute)}
 .svc .now{margin-left:auto;font-size:12px;font-weight:700;border:2px solid #111;border-radius:4px;padding:2px 8px}
 .svc summary i{flex:none;width:9px;height:9px;border:solid #111;border-width:0 2.5px 2.5px 0;rotate:45deg;transition:rotate .2s}
 .svc[open] summary i{rotate:225deg}.svc form{margin-top:16px}
-.rename .now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .namebtn{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto;max-width:100%;min-height:36px;padding:0;background:none;border:0;box-shadow:none;border-radius:4px;color:var(--text);font:inherit;text-align:left}
+.namebtn b{min-width:0}.namebtn svg{flex:none;width:17px;height:17px;color:#c4121a}
+.rename{margin:4px 0 18px}
 body .rename .pair .save{background:var(--red);color:#fff}
 .rename .save:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .svc summary:focus-visible{outline:2px solid #c4121a;outline-offset:4px}
@@ -339,18 +341,19 @@ if(due&&!document.querySelector('.ask')&&!document.activeElement.matches('input,
 tick();setInterval(tick,250);document.addEventListener('visibilitychange',tick);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const clean=v=>v.trim().replace(/\\s+/g,' ');
-document.querySelectorAll('details.rename').forEach(d=>{
-const f=d.querySelector('form'),i=f.elements.namedItem('name'),save=f.querySelector('.save');
+document.querySelectorAll('.namebtn').forEach(open=>{
+const f=document.getElementById('nama'),i=f.elements.namedItem('name'),save=f.querySelector('.save');
 const sync=()=>{const v=clean(i.value);save.disabled=!v||v===clean(i.defaultValue)};
-const reset=()=>{f.reset();sync()};
-i.addEventListener('input',sync);
-d.addEventListener('toggle',()=>{if(!d.open)reset()});
-f.querySelector('.cancel').addEventListener('click',()=>{reset();d.open=false;d.querySelector('summary').focus({preventScroll:true})});
-addEventListener('pageshow',sync);sync()});
+const show=v=>{f.reset();sync();f.hidden=!v;open.setAttribute('aria-expanded',v);
+if(v){i.focus();i.select()}else open.focus({preventScroll:true})};
+open.addEventListener('click',()=>{if(!f.hidden)return show(false);
+ask('Mau ganti nama?','Nama saat ini: "'+open.textContent.trim()+'".',false,()=>show(true),true,'Ya')});
+f.querySelector('.cancel').addEventListener('click',()=>show(false));
+i.addEventListener('input',sync);addEventListener('pageshow',sync);sync()});
 const SIZE={detik:1,menit:60,jam:3600,hari:86400,bulan:2592000};
 function question(f,b){
 if(f.getAttribute('action')==='rename'){const i=f.elements.namedItem('name');
-return['Simpan nama baru?','"'+clean(i.defaultValue)+'" akan diganti menjadi "'+clean(i.value)+'".',false,true,'Simpan']}
+return['Simpan nama baru?','"'+(clean(i.defaultValue)||'Tanpa nama')+'" akan diganti menjadi "'+clean(i.value)+'".',false,true,'Simpan']}
 if(f.getAttribute('action')==='mode'){const r=f.querySelector('input:checked');if(!r||r.defaultChecked)return null;
 return[r.dataset.ask,r.value==='open'?'Semua pengguna terdaftar kembali dilayani.':'Semua pengguna selain Owner tidak bisa memakai layanan.',r.value!=='open',r.value==='open']}
 if(f.getAttribute('action')==='remove')return['Hapus pengguna ini?',f.hasAttribute('data-blocked')?'Data pengguna dan status blokirnya akan dihapus permanen.':'Akses akan dicabut dan data pengguna dihapus permanen.',true,false,'Hapus'];
@@ -402,7 +405,7 @@ const fresh=hit&&Date.now()-hit.at<30000;
 if(fresh){paint(hit.html);scrollTo(0,0)}
 try{const p=await get(u);cache.set(u,p);if(n!==turn)return;
 const typing=document.activeElement&&document.activeElement.matches('input,select');
-if(!fresh){paint(p.html);scrollTo(0,0)}else if(p.html!==hit.html&&!typing&&!document.querySelector('main details[open],.ask'))paint(p.html)}
+if(!fresh){paint(p.html);scrollTo(0,0)}else if(p.html!==hit.html&&!typing&&!document.querySelector('main details[open],main .rename:not([hidden]),.ask'))paint(p.html)}
 catch(e){if(e!==0)location.href=u}}
 function warm(){['./?tab=home','./?tab=users','./?tab=add','./?tab=account'].forEach(h=>get(url(h)).then(p=>cache.set(url(h),p)).catch(()=>{}))}
 window.addEventListener('click',e=>{const a=e.target.closest('a[href^="./"]');
@@ -419,6 +422,7 @@ boot();warm()})()"""
 
 
 ICONS = {
+    "edit": '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
     "ban": '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
     "minus": '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
@@ -491,16 +495,13 @@ def service_card():
             f'<button>{icon("ok")}Terapkan status</button></form></details>')
 
 
-def name_card(uid, name):
-    """Kartu ubah nama: tertutup sejak awal, simpan hanya aktif jika nama berubah."""
-    safe = html.escape(name)
-    return ('<details class="card svc rename"><summary>'
-            f'<h2>{icon("user")}Ubah nama</h2><span class="now">{safe}</span><i aria-hidden="true"></i></summary>'
-            '<form method="post" action="rename">'
+def name_form(uid, name):
+    """Isian ganti nama, tersembunyi sampai nama diketuk. Simpan aktif hanya jika nama berubah."""
+    return ('<form id="nama" class="rename" method="post" action="rename" hidden>'
             f'<input type="hidden" name="id" value="{html.escape(uid)}">'
-            + field("Nama pengguna", "user", f'name="name" maxlength="40" required placeholder="Nama pengguna" value="{safe}"')
+            + field("Nama pengguna", "user", f'name="name" maxlength="40" required placeholder="Ketik nama pengguna" value="{html.escape(name)}"')
             + f'<div class="pair"><button class="save" disabled>{icon("ok")}Simpan nama</button>'
-            f'<button type="button" class="ghost cancel">{icon("bad")}Batal</button></div></form></details>')
+            f'<button type="button" class="ghost cancel">{icon("bad")}Batal</button></div></form>')
 
 
 def time_card(uid):
@@ -582,9 +583,10 @@ def panel_view(msg="", kind="bad", tab="home", came="home", uid="", public=False
     elif tab == "user":
         name = data[uid] or "Tanpa nama"
         body = (f'<section class="card"><div class="user solo"><div class="ava">{html.escape(name[0].upper())}</div>'
-                f'<div class="who"><b>{html.escape(name)}</b><small>ID {uid}</small></div>'
-                f'{unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])}</div>'
-                '<a class="link" href="./?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + name_card(uid, data[uid]) + (time_card(uid) if uid in members else "")
+                '<div class="who"><button type="button" class="namebtn" aria-controls="nama" aria-expanded="false" '
+                f'title="Ganti nama"><b>{html.escape(name)}</b>{icon("edit")}</button><small>ID {uid}</small></div>'
+                f'{unblock_form(uid, "Buka blokir") if uid in banned else block_form(uid, "Blokir", data[uid])}</div>{name_form(uid, data[uid])}'
+                '<a class="link" href="./?tab=users"><span>&lsaquo; Kembali ke Pengguna</span></a></section>') + (time_card(uid) if uid in members else "")
     elif tab == "users":
         rows = "".join(user_row(u, n) for u, n in data.items())
         search = (f'<label><span class="field">{icon("search")}<input id="cari" placeholder="Cari nama atau ID" '
