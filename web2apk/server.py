@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Server lokal web2apk: antarmuka web dan proses build APK."""
-import base64, json, re, shutil, subprocess, sys, tempfile, time
+import base64, json, os, re, shutil, subprocess, sys, tempfile, time
 import socket, ssl, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,7 +12,9 @@ else:
 
 PORT = 0  # diisi acak saat server dijalankan
 ROOT = Path(__file__).resolve().parent.parent
-DATA = Path.home() / "web2apk"
+PANEL = bool(os.environ.get("WEB2APK_PANEL"))  # dijalankan lewat main.py di panel hosting
+# Di panel, HOME sering sama dengan folder proyek: ~/web2apk akan bercampur dengan folder kode
+DATA = Path(os.environ.get("WEB2APK_DATA") or (ROOT / "data" if PANEL else Path.home() / "web2apk"))
 JAR = ROOT / "android.jar" if (ROOT / "android.jar").is_file() else DATA / "android.jar"
 KEY, OUT = DATA / "key.jks", DATA / "apk"
 
@@ -22,7 +24,7 @@ UI = Path(__file__).resolve().parent / "ui"
 def load_page():
     """Gabungkan HTML, CSS, dan JavaScript menjadi satu halaman."""
     read = lambda name: (UI / name).read_text(encoding="utf-8")
-    return (read("index.html").replace("/*STYLE*/", read("style.css"), 1)
+    return (read("index.html").replace("/*STYLE*/", read("font.css") + read("style.css") + read("manga.css"), 1)
             .replace("/*SCRIPT*/", read("app.js"), 1))
 
 
@@ -278,7 +280,7 @@ def main():
     global PORT
     missing = [c for c in ["aapt2", "javac", "d8", "apksigner", "keytool"] if not shutil.which(c)]
     if missing or not JAR.is_file():
-        sys.exit(f"Belum lengkap: {missing or ''} {'' if JAR.is_file() else JAR}. Jalankan: make setup")
+        sys.exit(f"Belum lengkap: {missing or ''} {'' if JAR.is_file() else JAR}. Jalankan: make install")
     OUT.mkdir(parents=True, exist_ok=True)
     if not KEY.is_file():
         run("keytool", "-genkeypair", "-keystore", KEY, "-storepass", "android", "-keypass", "android",
