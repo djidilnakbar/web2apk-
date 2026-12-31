@@ -97,3 +97,38 @@ body :is(span.field,.inbox,.editor) :is(input,textarea,select){border:0!importan
 html,body{overflow-x:clip}
 body header{margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%);border-radius:0;border-bottom:3px solid var(--ink)}
 body .bar:not(#sheet .bar){margin-inline:calc(50% - 50vw)}
+
+/* Header panel admin: kotak status seukuran isinya, judul mengambil sisa ruang */
+body header>div{flex:1 1 auto;min-width:0}
+body header .pill{flex:0 0 auto;margin-left:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:0 12px;font-size:13px;line-height:1;white-space:nowrap}
+body header .pill i{flex:none;width:8px;height:8px}
+@media (max-width:380px){body header{gap:10px}body header h1{font-size:30px}body header .pill{gap:6px;padding:0 9px;font-size:12px}}
+@media (max-width:340px){body header{gap:8px}body header .logo{width:40px}body header h1{font-size:27px}}
+
+/* Detail pengguna: tombol "Atur waktu" seragam, nama panjang turun baris */
+body .pair button.ghost{border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+body .user.solo .who .namebtn b{white-space:normal;overflow-wrap:anywhere;text-align:left}
+body .warn-field{display:flex;align-items:center;gap:8px;margin:-4px 0 14px;text-align:left;font-size:13px;font-weight:700;line-height:1.35;color:#c4121a}
+body .warn-field[hidden]{display:none}
+body .warn-field svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+body input[aria-invalid=true]{color:#c4121a}
+body form[action=add] button:disabled{opacity:.4;cursor:not-allowed;translate:none}
+body form[action=add] button.dup{opacity:.55}
+body .ask .two .no[hidden]{display:none}
+/* Notifikasi ID ganda */
+body .note.banner{width:calc(100% - 32px);max-width:360px;box-sizing:border-box;justify-content:flex-start;gap:12px;padding:11px 14px;border-radius:14px;background:#fff;border:2px solid #c4121a;box-shadow:0 10px 28px #0004}
+body .note.banner i,body .ask.dupid .box>i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#c4121a;color:#fff;font:800 17px/1 system-ui,sans-serif}
+body .note.banner b,body .note.banner small{display:block}
+body .note.banner b{font-size:14px;color:#c4121a}
+body .note.banner small{font-size:12px;color:#1f2a44}
+body .warn-field.card-id{margin:0 0 16px;padding:10px 12px;gap:12px;border:1.5px solid #c4121a;border-radius:10px;background:#fff1f1}
+body .warn-field.card-id[hidden]{display:none}
+body .warn-field.card-id b,body .warn-field.card-id small{display:block;overflow-wrap:anywhere}
+body .warn-field.card-id b{font-size:14px;color:#1f2a44}
+body .warn-field.card-id small{font-size:12px;font-weight:600}
+body .ask.dupid .box>i{width:48px;height:48px;font-size:26px;margin:0 auto 12px}
+body .ask.dupid dl{margin:14px 0 18px;border-top:1px solid #1f2a4426;text-align:left}
+body .ask.dupid dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 2px;border-bottom:1px solid #1f2a4426;font-size:13px}
+body .ask.dupid dt{opacity:.65}
+body .ask.dupid dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+body .ask.dupid .two button{white-space:nowrap;padding-left:8px;padding-right:8px}

@@ -8,7 +8,7 @@ from pathlib import Path
 from contextlib import contextmanager
 from collections import defaultdict
 
-from . import admin, botadmin, server
+from . import akses, admin, botadmin, server
 
 ENV = server.ROOT / "telegram.env"
 
@@ -334,27 +334,27 @@ BANNER = Path(__file__).resolve().parent / "assets" / "banner.jpg"
 WELCOME = """<b>WEB2APK</b>
 <i>Studio Pembuatan Aplikasi Android</i>
 
-Selamat datang. Layanan ini mengubah website atau berkas HTML Anda menjadi aplikasi Android yang siap dipasang.
+Selamat datang. Ubah website atau berkas HTML Anda menjadi aplikasi Android siap pasang, seluruhnya dari ponsel.
 
-<b>LAYANAN</b>
-<blockquote>Sumber dari tautan, kode HTML, berkas proyek, atau ZIP
-Nama, ikon, ID paket, dan versi sesuai identitas Anda
-Pengaturan izin aplikasi secara terperinci
+<b>FITUR UTAMA</b>
+<blockquote>Sumber konten: tautan, kode HTML, berkas proyek, atau ZIP
+Identitas penuh: nama, ikon, ID paket, dan versi
+Pengaturan izin aplikasi yang terperinci
 APK bertanda tangan digital</blockquote>
 
-<b>CARA PENGGUNAAN</b>
+<b>LANGKAH PENGGUNAAN</b>
 <blockquote><b>1.</b> Tekan <b>Buka Studio APK</b>
 <b>2.</b> Pilih sumber konten
 <b>3.</b> Lengkapi identitas dan izin aplikasi
 <b>4.</b> Buat, unduh, lalu pasang APK</blockquote>
 
-<i>Akses terbatas untuk pengguna terdaftar.</i>"""
+<i>Layanan khusus pengguna terdaftar.</i>"""
 
 ADMIN = "iD1Lakbr"  # nama pengguna Telegram admin
 
-DENIED = """<b>ANDA TIDAK MEMILIKI AKSES</b>
+DENIED = """<b>AKSES BELUM TERDAFTAR</b>
 
-Silakan hubungi Admin untuk mengajukan akses.
+Layanan ini khusus untuk pengguna terdaftar. Tekan <b>Ajukan Akses</b> untuk mengirim permintaan kepada Admin.
 
 <b>ID Telegram Anda</b>
 <code>{}</code>
@@ -364,9 +364,9 @@ Silakan hubungi Admin untuk mengajukan akses.
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
-EXPIRED = """<b>MASA AKTIF ANDA TELAH BERAKHIR</b>
+EXPIRED = """<b>MASA AKTIF TELAH BERAKHIR</b>
 
-Silakan hubungi Admin untuk memperpanjang akses.
+Tekan <b>Ajukan Perpanjangan</b> untuk mengirim permintaan kepada Admin.
 
 <b>ID Telegram Anda</b>
 <code>{}</code>
@@ -374,9 +374,9 @@ Silakan hubungi Admin untuk memperpanjang akses.
 <b>Admin</b>
 @""" + ADMIN
 
-BLOCKED = """<b>ANDA TELAH DIBLOKIR</b>
+BLOCKED = """<b>AKSES DINONAKTIFKAN</b>
 
-Akses Anda ke layanan ini telah ditutup. Silakan hubungi Admin.
+Akses akun Anda ke layanan ini telah dinonaktifkan. Untuk informasi lebih lanjut, silakan hubungi Admin.
 
 <b>ID Telegram Anda</b>
 <code>{}</code>
@@ -400,9 +400,9 @@ PAUSED = {
     "maintenance": """<b>SEDANG MAINTENANCE</b>
 <i>Web2Apk sedang dalam pemeliharaan.</i>
 
-Kami sedang meningkatkan layanan. Menu ini akan aktif kembali secara otomatis setelah pemeliharaan selesai.
+Kami sedang melakukan peningkatan layanan. Menu akan aktif kembali secara otomatis setelah pemeliharaan selesai.
 
-Mohon maaf atas ketidaknyamanannya.""",
+Terima kasih atas pengertian Anda.""",
     "closed": """<b>LAYANAN DITUTUP</b>
 <i>Web2Apk sedang tidak menerima permintaan.</i>
 
@@ -434,15 +434,15 @@ def denied_page(expired=False, blocked=False):
         title, note = {"maintenance": (b"Sedang<br>Maintenance", b"Layanan sedang dipelihara dan akan segera kembali."),
                        "closed": (b"Layanan<br>Ditutup", b"Layanan sedang tidak menerima permintaan.")}[state]
         page = (page.replace(b"Anda Tidak<br>Memiliki Akses", title)
-                .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.", note))
+                .replace(b"Layanan khusus pengguna terdaftar. Ajukan akses melalui tombol di chat bot.", note))
     elif blocked:
         page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Anda Telah<br>Diblokir")
-                .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
-                         b"Akses Anda ke layanan ini telah ditutup. Hubungi Admin."))
+                .replace(b"Layanan khusus pengguna terdaftar. Ajukan akses melalui tombol di chat bot.",
+                         b"Akses akun Anda telah dinonaktifkan. Hubungi Admin."))
     elif expired:
         page = (page.replace(b"Anda Tidak<br>Memiliki Akses", b"Masa Aktif<br>Telah Berakhir")
-                .replace(b"Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.",
-                         b"Hubungi Admin untuk memperpanjang akses Anda."))
+                .replace(b"Layanan khusus pengguna terdaftar. Ajukan akses melalui tombol di chat bot.",
+                         b"Ajukan perpanjangan melalui tombol di chat bot."))
     return page
 
 
@@ -477,7 +477,7 @@ small{display:block;margin:12px 0 22px;font-size:13px;color:#959bae}small b{colo
 <div class="seal"><svg viewBox="532 100 216 282" fill="none" stroke="#d8b56a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M640 110 740 150v80c0 70-42 118-100 142-58-24-100-72-100-142v-80z"/>
 <rect x="600" y="225" width="80" height="62" rx="10"/><path d="M615 225v-20a25 25 0 0 1 50 0v20M640 250v12"/></svg></div>
-<h1>Anda Tidak<br>Memiliki Akses</h1><hr><p>Layanan ini khusus untuk pengguna terdaftar. Hubungi Admin untuk mengajukan akses.</p>
+<h1>Anda Tidak<br>Memiliki Akses</h1><hr><p>Layanan khusus pengguna terdaftar. Ajukan akses melalui tombol di chat bot.</p>
 </section><a id="admin" href="https://t.me/__ADMIN__" target="_blank" rel="noopener">Hubungi Admin</a>
 <small>Admin: <b>@__ADMIN__</b></small></main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -1077,8 +1077,69 @@ def sent_messages():
 
 
 def denied_keyboard(chat):
-    rows = [[{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}]]
+    chat = str(chat)
+    rows = []
+    if not paused(chat) and not admin.is_blocked(chat):
+        label = {"pending": "⏳ Menunggu Persetujuan", "rejected": "Pengajuan Belum Disetujui"}.get(
+            akses.state(chat), "Ajukan Perpanjangan" if ended(chat) else "Ajukan Akses")
+        rows.append([{"text": label, "callback_data": "req"}])
+    rows.append([{"text": "Hubungi Admin", "url": f"https://t.me/{ADMIN}"}])
     return {"inline_keyboard": rows}
+
+
+def refresh_request(chat):
+    """Perbarui tombol pada pesan penolakan milik pengguna."""
+    message = waiting().get(f"{TOKEN.split(':')[0]}:{chat}")
+    if not message:
+        return
+    try:
+        api("editMessageReplyMarkup", {"chat_id": chat, "message_id": message,
+                                       "reply_markup": denied_keyboard(chat)})
+    except Exception as e:  # pesan sudah dihapus atau sama: tidak mengganggu panel
+        status("\u2717", f"Tombol pengajuan: {safe(e)}", 196)
+
+
+ANSWERS = {
+    "sent": "Permintaan Anda telah dikirim kepada Admin. Menu akan aktif otomatis setelah disetujui.",
+    "pending": "Permintaan Anda masih menunggu persetujuan Admin.",
+    "rejected": "Pengajuan belum dapat disetujui. Silakan coba lagi setelah 24 jam atau hubungi Admin.",
+    "full": "Antrean pengajuan sedang penuh. Silakan hubungi Admin.",
+    "denied": "Pengajuan tidak tersedia untuk akun ini.",
+}
+
+
+def notify_admin(uid, name, username=""):
+    """Beri tahu Owner ada pengajuan baru. Keputusan tetap dibuat di panel admin."""
+    esc = lambda v: v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    lines = [f"Nama  ·  <b>{esc(admin.clean_name(name) or 'Tanpa nama')}</b>"]
+    if username:
+        lines.append(f"Username  ·  @{esc(username)}")
+    lines += [f"ID  ·  <code>{uid}</code>",
+              f"Jenis  ·  <b>{'Perpanjangan akses' if uid in admin.users() else 'Akses baru'}</b>",
+              f"Waktu  ·  {admin.date(time.time())}"]
+    message = {"chat_id": OWNER, "parse_mode": "HTML",
+               "text": "🔔 <b>PENGAJUAN AKSES BARU</b>\n\n<blockquote>" + "\n".join(lines) +
+                       "</blockquote>\nSilakan tinjau pengajuan ini melalui Panel Admin."}
+    if globals().get("LINK"):  # tautan baru ada setelah terowongan tersambung
+        message["reply_markup"] = {"inline_keyboard": [[{
+            "text": "Tinjau Pengajuan", "web_app": {"url": f"{LINK}/admin/?tab=req&k={ticket(OWNER)}"}}]]}
+    try:
+        api("sendMessage", message)
+    except Exception as e:  # pengajuan tetap tersimpan dan tampil di panel
+        status("\u2717", f"Notifikasi admin: {safe(e)}", 196)
+
+
+def request_access(query):
+    user = query["from"]
+    chat = str(user["id"])
+    if query.get("message", {}).get("chat", {}).get("type") != "private":
+        return api("answerCallbackQuery", {"callback_query_id": query["id"]})
+    name = " ".join(filter(None, (user.get("first_name"), user.get("last_name"))))
+    result = "denied" if paused(chat) else akses.submit(chat, name, user.get("username", ""))
+    api("answerCallbackQuery", {"callback_query_id": query["id"], "text": ANSWERS[result], "show_alert": True})
+    if result == "sent":
+        notify_admin(chat, name, user.get("username", ""))
+        refresh_request(chat)
 
 
 def swap(chat, message, allowed):
@@ -1353,6 +1414,8 @@ def launch(chat, command=None, sent_at=None):
 def handle(u):
     query = u.get("callback_query")
     if query:
+        if query.get("data") == "req":
+            return request_access(query)
         m, data = query.get("message", {}), query.get("data", "")
         chat = str(query["from"]["id"])
         api("answerCallbackQuery", {"callback_query_id": query["id"]})
@@ -1478,6 +1541,7 @@ def main():
     PROC, LINK = connected
     admin.SETTINGS = Settings()
     admin.SERVICE = Service()
+    akses.NOTIFY = refresh_request
     admin.start()
     threading.Thread(target=guard, daemon=True).start()
     began = time.monotonic()

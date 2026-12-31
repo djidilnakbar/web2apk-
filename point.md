@@ -1498,3 +1498,81 @@ Aturan: setiap poin diskusi dicatat di point.md yang bisa diunduh.
 ## Poin 228: telegram.env disertakan dalam zip (30 Des 2026)
 - Permintaan: telegram.env dimasukkan ke zip.
 - Hasil: zip berisi telegram.env asli (tidak diubah). Zip memuat rahasia bot, jangan dibagikan atau diunggah ke tempat publik.
+
+## Poin 229: Menu pengajuan akses dan teks profesional (31 Des 2026)
+- Permintaan: menu minta akses ke admin; teks sangat profesional.
+- Pengguna: tombol "Ajukan Akses" / "Ajukan Perpanjangan" di pesan penolakan; status berubah jadi "Menunggu Persetujuan".
+- Admin: menerima pemberitahuan, menu "Permintaan Akses" di panel chat (/admin): setujui 1/7/30 hari, permanen, atau tolak.
+- Pengaman: hanya admin yang bisa menyetujui, satu pengajuan per pengguna, jeda 24 jam setelah ditolak, maksimal 200 antrean; tidak tersedia saat diblokir, maintenance, atau ditutup.
+- Teks sambutan, penolakan, masa habis, blokir, dan maintenance ditulis ulang.
+- File: web2apk/akses.py (baru), web2apk/telegram.py, web2apk/botadmin.py, tests/test_akses.py (baru)
+- Uji: 28 tes lulus (tes tiruan). Belum: dicoba di bot asli. Panel web belum punya daftar pengajuan.
+
+## Poin 230: Durasi bebas saat menyetujui dan permintaan di panel web (31 Des 2026)
+- Permintaan: saat menerima bisa pilih detik, menit, jam, hari, minggu; fitur ditambahkan di panel admin; sangat profesional.
+- Panel chat: tombol cepat tetap ada, ditambah "Atur Durasi Sendiri" (contoh: 30 detik, 2 minggu).
+- Panel web: sub-tab "Permintaan" (jumlah, satuan, Setujui, Tolak, konfirmasi) dan kartu pengingat di Beranda.
+- Satuan "minggu" berlaku juga di Tambah pengguna dan Atur waktu; "bulan" dan "permanen" tetap ada.
+- File: web2apk/admin.py, web2apk/botadmin.py, web2apk/akses.py, web2apk/telegram.py, tests/test_akses.py
+- Uji: 30 tes lulus dan uji panel di Chromium (lebar 360). Belum: dicoba di bot asli dan HP.
+
+## Poin 231: Pengajuan akses hanya di panel admin web (31 Des 2026)
+- Permintaan: pengajuan muncul di panel admin; bagian di bot dihapus total; sangat profesional.
+- Dihapus dari bot: pemberitahuan ke admin, menu "Permintaan Akses", tombol setujui/tolak/atur durasi di chat. Menggantikan bagian bot pada Poin 229-230.
+- Tetap di bot: tombol "Ajukan Akses" milik pengguna, serta menu /admin lama (daftar dan tambah pengguna).
+- Panel web: lencana jumlah di menu bawah; pengajuan baru muncul otomatis sekitar 5 detik (ditahan saat admin sedang mengisi).
+- File: web2apk/admin.py, web2apk/botadmin.py, web2apk/telegram.py, tests/test_akses.py
+- Uji: 28 tes lulus dan uji di Chromium (lebar 360). Belum: dicoba di bot asli dan HP.
+
+## Poin 232: Kotak status di header panel admin tidak pas (31 Des 2026)
+- Permintaan: kotak "Aktif" (dilingkari merah) diperbaiki; sangat profesional dan rapi. File: web2apk-panel-admin.zip + foto.
+- Penyebab: kotak status melar mengisi sisa ruang header.
+- Hasil: lebar kotak mengikuti isi teks, rata tengah, menempel di kanan; judul dan ikon menyesuaikan di layar kecil.
+- File: web2apk/ui/manga.css (hanya menambah aturan di akhir).
+- Uji: 28 tes lulus; uji tampilan lebar 320-768 untuk status Aktif, Maintenance, Ditutup. Belum: dicoba di HP asli.
+
+## Poin 233: Gambar pratinjau (31 Des 2026)
+- Permintaan: minta gambar pratinjau hasil perbaikan.
+- Hasil: preview-beranda.png (Beranda panel admin, lebar 360, status Aktif).
+
+## Poin 234: Cek semua tab dan pratinjau (31 Des 2026)
+- Permintaan: cek tab lain dan kirim pratinjau.
+- Temuan: header rapi di semua tab; di Detail Pengguna tombol "Atur waktu" beda gaya dan nama terpotong.
+- Hasil: keduanya diperbaiki di web2apk/ui/manga.css. Pratinjau memakai data contoh.
+
+## Poin 235: Ganti token bot (31 Des 2026)
+- Permintaan: ganti token bot dengan token baru.
+- Hasil: BOT_TOKEN di telegram.env diganti (nilai token tidak dicatat di sini). OWNER_ID tetap.
+- Belum: dicoba jalan; bot perlu dijalankan ulang.
+
+## Poin 236: Nama/ID ganda, jendela ganti nama, notifikasi pengajuan (31 Des 2026)
+- Permintaan: nama yang sudah ada tidak bisa ditambahkan dan muncul tulisan sudah ada; klik Simpan jangan memunculkan lagi jendela ganti nama, nama langsung berganti; setiap pengajuan akses mengirim notifikasi ke admin; sangat profesional.
+- Nama/ID: "ID sudah ada" dan "Nama sudah ada" tampil langsung di bawah isian, tombol dikunci, dan ditolak juga oleh server. Huruf besar/kecil dan spasi ganda dianggap sama. Berlaku di panel web dan menu /admin di chat. Pengajuan dengan nama yang sama diberi nomor, contoh "Budi (2)".
+- Ganti nama: penyebabnya jendela tetap terbuka selama menunggu server. Sekarang langsung tertutup dan nama berganti saat Simpan dikonfirmasi.
+- Notifikasi: Owner menerima pesan "Pengajuan Akses Baru" (nama, username, ID, jenis, waktu) dan tombol "Tinjau Pengajuan". Persetujuan tetap di panel web (melengkapi Poin 231).
+- File: web2apk/admin.py, web2apk/telegram.py, web2apk/botadmin.py, web2apk/akses.py, web2apk/ui/manga.css, tests/test_akses.py, tests/test_rename.py
+- Uji: 30 tes lulus dan uji panel di Chromium (lebar 360, server diperlambat 2 detik). Belum: dicoba di bot asli dan HP.
+
+## Poin 237: Nama boleh sama, ID tidak boleh sama (31 Des 2026)
+- Permintaan: nama boleh sama; yang tidak boleh sama hanya ID.
+- Hasil: pembatasan nama dan penomoran "Budi (2)" dihapus (mengganti bagian nama di Poin 236). ID ganda tetap ditolak dengan tulisan "ID sudah ada".
+- Uji: 30 tes lulus dan uji panel di Chromium.
+
+## Poin 238: Nama persis sama ditolak, beda huruf besar/kecil boleh (31 Des 2026)
+- Permintaan: "Budi" dengan "Budi" dan "BUDI" dengan "BUDI" dianggap sama; "BUDI" dengan "Budi" tidak sama.
+- Hasil: mengganti Poin 237. Nama persis sama ditolak ("Nama sudah ada"), beda huruf besar/kecil diterima. ID ganda tetap ditolak. Pengajuan dengan nama persis sama diberi nomor, contoh "Budi (2)".
+- Uji: 30 tes lulus dan uji panel di Chromium.
+
+## Poin 239: Notifikasi saat ID sudah ada (31 Des 2026)
+- Permintaan: ID yang sudah ada tidak bisa ditambahkan dan muncul notifikasi "ID sudah ada"; sangat profesional.
+- Sebelumnya: sudah ditolak, tetapi hanya berupa teks kecil dan tombol mati.
+- Hasil: notifikasi muncul di atas layar begitu ID cocok, keterangan di bawah isian menyebut nama pemilik ID, dan tombol "Beri akses" menampilkan jendela dengan pilihan "Tutup" atau "Lihat pengguna". ID Owner dan ID terblokir punya keterangan sendiri. Server tetap menolak ID ganda.
+- File: web2apk/admin.py, web2apk/ui/manga.css
+- Uji: 30 tes lulus dan uji di Chromium (lebar 360). Belum: dicoba di bot asli dan HP.
+- Perlu: jalankan ulang bot/panel agar perubahan terpakai.
+
+## Poin 240: Notifikasi ID ganda dibuat lebih profesional (31 Des 2026)
+- Permintaan: "tolong buat lebih profesional lagi".
+- Hasil: notifikasi atas berbentuk kartu (ikon, judul, keterangan); di bawah isian tampil kartu pemilik ID (nama dan status); jendela berisi ikon serta rincian Nama, ID Telegram, Status, dengan tombol "Tutup" dan "Lihat data".
+- File: web2apk/admin.py, web2apk/ui/manga.css
+- Uji: 30 tes lulus dan uji di Chromium (lebar 360). Belum: dicoba di bot asli dan HP.

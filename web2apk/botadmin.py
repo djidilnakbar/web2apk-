@@ -6,6 +6,7 @@ from . import admin
 
 PAGE = 8
 PENDING = {}  # isian yang sedang ditunggu dari owner: (jenis, id)
+UNIT_HELP = "<code>30 detik</code>  ·  <code>15 menit</code>  ·  <code>3 jam</code>\n<code>14 hari</code>  ·  <code>2 minggu</code>  ·  <code>1 bulan</code>"
 QUICK = (("1 hari", 86400), ("7 hari", 604800), ("30 hari", 2592000))
 
 
@@ -110,7 +111,7 @@ def action(cmd, args):
                 [[b("Batal", f"user:{uid}")]])
     if cmd == "custom":
         PENDING["step"] = ("time", uid)
-        return head("ATUR MASA AKTIF", "Kirim durasi baru, dihitung mulai sekarang.\n" + quote("<code>3 jam</code>  ·  <code>14 hari</code>  ·  <code>2 bulan</code>")), CANCEL
+        return head("ATUR MASA AKTIF", "Kirim durasi baru, dihitung mulai sekarang.\n" + quote(UNIT_HELP)), CANCEL
     if cmd == "ask":
         return head("KONFIRMASI PENGHAPUSAN", quote(f"ID  ·  <code>{uid}</code>") + "\nData akses pengguna ini akan dihapus."), [
             [b("🗑  Ya, Hapus", f"del:{uid}"), b("Batal", f"user:{uid}")]]
@@ -148,6 +149,8 @@ def typed(text):
     if kind == "rename":
         if not admin.clean_name(text):
             return head("NAMA TIDAK VALID", "Kirim nama yang berisi huruf atau angka."), [[b("Batal", f"user:{uid}")]]
+        if admin.name_taken(text, uid):
+            return head("NAMA SUDAH ADA", "Nama tersebut telah dipakai pengguna lain. Kirim nama yang berbeda."), [[b("Batal", f"user:{uid}")]]
         PENDING.clear()
         return card(uid, "Nama diubah") if admin.rename(uid, text) else listing(0)
     parts = text.split(maxsplit=1)
@@ -160,9 +163,12 @@ def typed(text):
             return card(uid, "ID ini diblokir")
         if uid in admin.users():
             PENDING.clear()
-            return card(uid, "Sudah terdaftar")
+            return card(uid, "ID sudah ada")
+        name = parts[1] if len(parts) > 1 else ""
+        if admin.name_taken(name):
+            return head("NAMA SUDAH ADA", "Nama tersebut telah dipakai. Kirim ulang <b>ID</b> dengan nama yang berbeda."), CANCEL
         PENDING.clear()
-        PENDING["name"] = (uid, parts[1] if len(parts) > 1 else "")
+        PENDING["name"] = (uid, name)
         return (head("PILIH MASA AKTIF", quote(f"ID  ·  <code>{uid}</code>")),
                 [[b(t, f"new:{uid}:{s}") for t, s in QUICK], [b("Permanen", f"new:{uid}:0")], BACK])
     seconds = admin.seconds(parts[0], parts[1].lower().strip()) if len(parts) == 2 else 0

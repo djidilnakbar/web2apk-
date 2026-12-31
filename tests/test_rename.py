@@ -1,4 +1,4 @@
-import tempfile, unittest
+import io, tempfile, unittest
 from pathlib import Path
 
 from web2apk import admin, botadmin
@@ -24,6 +24,26 @@ class RenameTest(unittest.TestCase):
         self.assertFalse(admin.rename("12345", "   "))
         self.assertFalse(admin.rename("99999", "Siapa"))
         self.assertEqual(admin.users(), {"12345": "Lama"})
+
+    def test_duplicate_name_rejected(self):
+        admin.save({"12345": "Lama", "67890": "Budi"})
+        self.assertFalse(admin.rename("12345", "  Budi "))
+        self.assertTrue(admin.rename("12345", "BUDI"))
+        self.assertTrue(admin.rename("67890", "Budi"))
+        self.assertEqual(admin.unique_name("Budi"), "Budi (2)")
+
+    def test_web_add_rejects_existing(self):
+        panel, sent = admin.Panel(), []
+        panel.reply = lambda body=b"", code=200, **k: sent.append((code, body))
+        for body, text in ((b"id=12345&unit=permanen", admin.ID_TAKEN),
+                           (b"id=55555&unit=permanen&name=Lama", admin.NAME_TAKEN)):
+            panel.headers = {"Content-Length": str(len(body))}
+            panel.rfile = io.BytesIO(body)
+            panel.panel_post("/add")
+            self.assertEqual(sent[-1][0], 409)
+            self.assertIn(text.encode(), sent[-1][1])
+        self.assertEqual(admin.users(), {"12345": "Lama"})
+        self.assertEqual(admin.expiry()["12345"], 9999999999)
 
     def test_blocked_stays_blocked(self):
         admin.set_blocked("12345", "Lama")
